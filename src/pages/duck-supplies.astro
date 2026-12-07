@@ -1,0 +1,105 @@
+---
+// The shop: every product from data/affiliate-products/*.csv, filtered by category and by the
+// visitor's region (US or AU). Above the products, a genuinely useful starter checklist so the
+// page has real content even while the catalogue is small.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageBanner from '../components/PageBanner.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { products, productCategories } from '../data/products';
+import { REGIONS } from '../config/affiliate';
+import { SHOP_NAME } from '../config/site';
+
+const categories = productCategories.filter((c) => products.some((p) => p.category === c.slug));
+
+const checklist = [
+  { t: 'A dry, secure house', d: 'Ducks sleep on the floor, so they need floor space rather than perches or raised nest boxes. Look for good ventilation, a wide, low door or ramp, and predator-proof latches and mesh.' },
+  { t: 'A secure run', d: 'Use welded wire mesh (hardware cloth) rather than chicken wire, which keeps ducks in but won\'t keep predators out. A covered run also protects against hawks.' },
+  { t: 'Water deep enough to dunk their heads', d: 'Ducks need to submerge their whole head to keep their eyes and nostrils clean, so a shallow chicken waterer isn\'t enough. A tub or small pool for bathing keeps their feathers in good condition.' },
+  { t: 'The right feed', d: 'A waterfowl or all-flock feed suits most ducks. Ducklings need more niacin than chicks, so if you use chick starter, check with your feed store or vet about adding niacin.' },
+  { t: 'Bedding that copes with wet', d: 'Ducks are messy with water. Straw or large pine shavings, changed often, keep the house dry and their feet healthy.' },
+];
+---
+<BaseLayout
+  image="shop-hero"
+  title={SHOP_NAME}
+  description="Gear for backyard ducks: duck houses, runs, pools, feeders and waterers, brooders and health supplies, for the US and Australia, plus a checklist of what you need to start."
+>
+  <div class="max-w-[1180px] mx-auto px-6 md:px-12 pt-14 pb-[72px]">
+    <PageBanner name="shop-hero" alt="Duck supplies on a garden bench beside a run: a feeder, a waterer, a bag of feed and a small pool" class="h-[220px] md:h-[400px] mb-7" priority />
+
+    <span class="inline-block bg-accent-soft text-link font-bold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full mb-[18px]">{SHOP_NAME.toUpperCase()}</span>
+    <h1 class="font-display text-[40px] md:text-[56px] leading-[1.04] tracking-[-.02em] m-0 mb-[10px]">Gear for backyard ducks</h1>
+    <p class="text-[16px] text-muted m-0 mb-10 leading-relaxed max-w-[660px]">
+      What you actually need to start keeping ducks, and the gear we'd use ourselves.
+      <span class="text-soft">As an affiliate we may earn from qualifying purchases, at no extra cost to you.</span>
+    </p>
+
+    <section class="bg-white border border-border rounded-[24px] p-7 md:p-10 mb-12">
+      <h2 class="font-display text-[28px] m-0 mb-6">Your starter checklist</h2>
+      <ol class="grid gap-5 md:grid-cols-2 list-none p-0 m-0">
+        {checklist.map((c, i) => (
+          <li class="flex gap-4">
+            <span class="font-display text-[28px] leading-none text-accent shrink-0 w-7">{i + 1}</span>
+            <div>
+              <div class="font-bold text-[17px] mb-1">{c.t}</div>
+              <p class="m-0 text-[16px] leading-relaxed text-ink-soft">{c.d}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    {products.length > 0 && (
+      <>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-4 mb-6">
+          <div class="flex gap-[10px] flex-wrap" id="supplies-chips">
+            <button data-filter="All" class="supplies-chip border font-medium text-[15px] px-[14px] py-2 rounded-full cursor-pointer" aria-pressed="true">All</button>
+            {categories.map((c) => (
+              <button data-filter={c.slug} class="supplies-chip border font-medium text-[15px] px-[14px] py-2 rounded-full cursor-pointer" aria-pressed="false">{c.name}</button>
+            ))}
+          </div>
+          <div class="flex items-center gap-2" role="group" aria-label="Shopping region">
+            <span class="text-[13px] font-bold text-soft uppercase tracking-[.05em]">Shipping to</span>
+            {REGIONS.map((r, i) => (
+              <button type="button" data-region={r.code} aria-pressed={i === 0 ? 'true' : 'false'} class="region-chip supplies-chip border font-medium text-[15px] px-[14px] py-2 rounded-full cursor-pointer">{r.flag} {r.short}</button>
+            ))}
+          </div>
+        </div>
+        <div id="product-grid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((p) => <ProductCard product={p} />)}
+        </div>
+      </>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .supplies-chip[aria-pressed='true'] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+  .supplies-chip[aria-pressed='false'] { background: #fff; border-color: var(--color-border-strong); color: var(--color-ink); }
+</style>
+
+<script>
+  const grid = document.getElementById('product-grid');
+  if (grid) {
+    const cards = [...grid.querySelectorAll<HTMLElement>('.product-card')];
+    const catChips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const regionChips = [...document.querySelectorAll<HTMLButtonElement>('.region-chip')];
+    let cat = 'All';
+    let region = document.documentElement.dataset.region || regionChips[0]?.dataset.region || 'us';
+    const render = () => {
+      cards.forEach((c) => {
+        c.hidden = !((cat === 'All' || c.dataset.category === cat) && (c.dataset.regions || '').split(' ').includes(region));
+      });
+      catChips.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === cat)));
+      regionChips.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.region === region)));
+    };
+    catChips.forEach((b) => b.addEventListener('click', () => { cat = b.dataset.filter!; render(); }));
+    regionChips.forEach((b) => b.addEventListener('click', () => {
+      region = b.dataset.region!;
+      (window as unknown as { swSetRegion?: (r: string, remember: boolean) => void }).swSetRegion?.(region, true);
+      render();
+    }));
+    document.addEventListener('sw:region', (e) => { region = (e as CustomEvent<string>).detail; render(); });
+    render();
+  }
+</script>

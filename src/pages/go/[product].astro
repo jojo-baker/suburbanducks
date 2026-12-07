@@ -1,0 +1,40 @@
+---
+// Outbound redirect for any catalogue product, so Markdown posts can link to a store with the
+// right affiliate code (Awin, Amazon tag, Omlet aid) taken from the Cloudflare environment
+// variables at build time. Link as /go/<product slug>/. A product sold in several regions
+// sends AU/NZ visitors to the AU offer and everyone else to the US offer (same rule as the
+// Amazon links: the region the site already detected this visit, else the time zone),
+// falling back to whichever region exists.
+import type { GetStaticPaths } from 'astro';
+import { products, type Product } from '../../data/products';
+
+export const getStaticPaths = (() =>
+  products.map((p) => ({ params: { product: p.slug }, props: { p } }))) satisfies GetStaticPaths;
+
+const { p } = Astro.props as { p: Product };
+const first = p.offers[p.regions[0]]!.url;
+const us = p.offers.us?.url ?? first;
+const au = p.offers.au?.url ?? first;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="refresh" content={`1; url=${us}`} />
+    <title>{p.name}</title>
+  </head>
+  <body>
+    <p>Taking you to <a href={us} rel="sponsored nofollow">{p.name}</a>…</p>
+    <script is:inline define:vars={{ us, au }}>
+      var region = '';
+      try { region = sessionStorage.getItem('sw-region') || ''; } catch (e) {}
+      if (!region) {
+        var tz = '';
+        try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+        region = /^(Australia|Pacific\/Auckland)/.test(tz) ? 'au' : 'us';
+      }
+      location.replace(region === 'au' ? au : us);
+    </script>
+  </body>
+</html>

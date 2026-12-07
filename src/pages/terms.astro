@@ -1,0 +1,57 @@
+---
+import ProsePage from '../layouts/ProsePage.astro';
+import { SITE_NAME, SHOP_NAME, SHOP_PATH } from '../config/site';
+---
+<ProsePage
+  title="Terms and Conditions"
+  description={`The terms that govern your use of the ${SITE_NAME} website.`}
+  updated="December 2026"
+>
+  <p>
+    Welcome to {SITE_NAME}. By accessing or using this website, you agree to be bound by these Terms and
+    Conditions. If you do not agree with any part of these terms, please do not use the site.
+  </p>
+
+  <h2>Use of the site</h2>
+  <p>
+    You may use this website for lawful, personal, non-commercial purposes. You agree not to misuse the site,
+    attempt to disrupt it, or reproduce substantial portions of its content without permission.
+  </p>
+
+  <h2>Intellectual property</h2>
+  <p>
+    Unless otherwise stated, the content on this website, including text, graphics, logos and images, is the
+    property of {SITE_NAME} and is protected by applicable copyright laws. You may share links to our pages
+    freely, but please don't republish our articles wholesale without credit and permission.
+  </p>
+
+  <h2>Information is general only</h2>
+  <p>
+    Our content is provided for general informational purposes and is not professional veterinary advice. See
+    our <a href="/disclaimer/">Disclaimer</a> for the full picture. You use the information at your own risk.
+  </p>
+
+  <h2>Affiliate links &amp; products</h2>
+  <p>
+    Some links on this site are affiliate links, and we may earn a commission on qualifying purchases at no
+    additional cost to you. Prices, availability and product details are set by the retailer and may change at
+    any time. We are not responsible for third-party products, retailers or their terms.
+  </p>
+
+  <h2>Limitation of liability</h2>
+  <p>
+    To the fullest extent permitted by law, {SITE_NAME} will not be liable for any loss or damage arising
+    from your use of, or reliance on, this website or its content.
+  </p>
+
+  <h2>Changes to these terms</h2>
+  <p>
+    We may update these Terms from time to time. Continued use of the site after changes are posted constitutes
+    acceptance of the revised Terms.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Questions about these Terms? Reach us via the <a href="/about/">About</a> page.
+  </p>
+</ProsePage>

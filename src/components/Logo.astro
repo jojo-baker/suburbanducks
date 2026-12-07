@@ -1,0 +1,19 @@
+---
+// Logo: the mascot (src/assets/images/logo-mascot.png) beside the brand name set in the
+// display font. The name comes from src/config/site.ts, so a rename needs no new artwork.
+import { Image } from 'astro:assets';
+import { SITE_NAME } from '../config/site';
+import { siteImage } from '../lib/images';
+interface Props { size?: 'sm' | 'md' }
+const { size = 'md' } = Astro.props;
+const mascot = siteImage('logo-mascot');
+const h = size === 'sm' ? 36 : 44;
+---
+<span class="flex items-center gap-2">
+  {mascot ? (
+    <Image src={mascot} alt="" width={h * 2} height={Math.round((h * 2 * mascot.height) / mascot.width)} class="w-auto" style={`height:${h}px`} loading="eager" />
+  ) : (
+    <span aria-hidden="true" class="leading-none" style={`font-size:${h * 0.8}px`}>🦆</span>
+  )}
+  <span class:list={['font-display text-ink leading-none whitespace-nowrap', size === 'sm' ? 'text-[20px]' : 'text-[22px] xl:text-[24px]']}>{SITE_NAME}</span>
+</span>

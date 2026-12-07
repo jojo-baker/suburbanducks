@@ -1,0 +1,43 @@
+---
+// An image from src/assets/images/ (by name), resized to WebP at build time, or a labelled
+// placeholder if that image hasn't been added yet. See docs/images.csv.
+import { Picture } from 'astro:assets';
+import PlaceholderImage from './PlaceholderImage.astro';
+import { siteImage } from '../lib/images';
+
+interface Props {
+  name: string;
+  alt: string;
+  /** Widths to generate (px). */
+  widths?: number[];
+  sizes?: string;
+  class?: string;
+  /** First image on the page: load it straight away. */
+  priority?: boolean;
+  /** CSS object-position, e.g. 'center 30%'. */
+  focus?: string;
+  /** Placeholder background colour. */
+  bg?: string;
+}
+const { name, alt, widths = [480, 960, 1600], sizes = '100vw', class: klass = '', priority = false, focus, bg } = Astro.props;
+const src = siteImage(name);
+const usable = src ? widths.filter((w) => w <= src.width) : [];
+if (src && !usable.length) usable.push(src.width);
+---
+{src ? (
+  <Picture
+    src={src}
+    alt={alt}
+    widths={usable}
+    sizes={sizes}
+    formats={['webp']}
+    fallbackFormat="jpg"
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    decoding="async"
+    class={klass}
+    style={focus ? `object-position:${focus}` : undefined}
+  />
+) : (
+  <PlaceholderImage label={`${name} (image to come)`} bg={bg} class={klass} />
+)}

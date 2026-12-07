@@ -1,0 +1,143 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import ProductCard from '../components/ProductCard.astro';
+import SiteImage from '../components/SiteImage.astro';
+import { products } from '../data/products';
+import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, SHOP_NAME, SHOP_PATH, LEARN_NAME } from '../config/site';
+import { imageUrl } from '../lib/images';
+
+const articles = (await getCollection('blog', (a) => !a.data.draft && !a.data.noindex))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const latest = articles.slice(0, 4);
+
+// Explore cards mirror the article categories.
+const exploreCards = [
+  { href: '/learn/?category=housing', bg: '#DCEBE7', title: 'Housing & water', desc: 'Duck houses, runs, pools and keeping the ground from turning to mud.' },
+  { href: '/learn/?category=breeds', bg: '#E4ECDC', title: 'Breeds', desc: 'Quiet, friendly, great layers: find ducks that suit your yard.' },
+  { href: '/learn/?category=feeding', bg: '#F3ECE0', title: 'Feeding', desc: 'What ducks eat, what to avoid, and healthy treats.' },
+  { href: '/learn/?category=eggs', bg: '#FBEBD5', title: 'Duck eggs', desc: 'Laying, egg quality and baking with duck eggs.' },
+  { href: '/learn/?category=ducklings', bg: '#FFF3C9', title: 'Ducklings', desc: 'Brooders, warmth, water and first feeds.' },
+];
+const homeProducts = products.slice(0, 4);
+const logoUrl = await imageUrl('favicon', 512, 'png');
+---
+<BaseLayout
+  schema={[
+    { '@type': 'WebSite', name: SITE_NAME, url: `${SITE_URL}/` },
+    {
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      ...(logoUrl ? { logo: new URL(logoUrl, SITE_URL).href } : {}),
+      description: 'A friendly, beginner-focused guide to keeping backyard ducks in the suburbs.',
+    },
+  ]}
+  title={SITE_NAME}
+  fullTitle={`${SITE_NAME} | Backyard Duck Care, Breeds, Housing & Eggs`}
+  description={SITE_DESCRIPTION}
+  image="hero-home"
+>
+  <!-- Hero -->
+  <section class="px-6 md:px-12 pt-16 md:pt-[88px] pb-10 flex flex-col items-center gap-[26px] text-center">
+    <span class="inline-block bg-accent-soft text-link font-semibold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full">BACKYARD DUCKS, MADE SIMPLE</span>
+    <h1 class="font-display text-[44px] md:text-[72px] leading-[1.02] tracking-[-.02em] m-0 text-ink max-w-[900px]" style="text-wrap:balance">
+      Happy ducks, in an ordinary backyard.
+    </h1>
+    <p class="text-[18px] md:text-[20px] leading-[1.55] text-ink-soft max-w-[620px] m-0">
+      Your friendly guide to keeping a few ducks at home: housing, water, feeding, breeds and those big, rich duck eggs. No farm or pond required.
+    </p>
+    <div class="flex flex-wrap gap-3 items-center justify-center">
+      <a href="/learn/" class="btn-primary font-bold text-[16px] px-[22px] py-[14px]">Explore the guides</a>
+      <a href={SHOP_PATH} class="border-[1.5px] border-border-strong bg-white text-ink font-bold text-[16px] px-[22px] py-[13px] btn-ghost">Shop supplies</a>
+    </div>
+  </section>
+  <div class="px-6 md:px-12 pt-6 max-w-[1280px] mx-auto">
+    <SiteImage name="hero-home" alt="A white Pekin duck and two brown ducks splashing in a small tub on a suburban lawn" widths={[480, 960, 1600]} sizes="(min-width: 1280px) 1184px, calc(100vw - 48px)" priority class="w-full h-[300px] md:h-[440px] object-cover rounded-[24px] block" />
+  </div>
+
+  <!-- Explore -->
+  <section class="px-6 md:px-12 py-16 md:py-[88px] max-w-[1280px] mx-auto flex flex-col gap-9">
+    <div class="flex flex-col gap-2">
+      <h2 class="font-display text-[34px] md:text-[44px] leading-[1.1] m-0">Everything for your ducks</h2>
+      <p class="text-muted text-[18px] m-0">Start with the basics, then the good stuff.</p>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[190px]">
+      {exploreCards.map((c, i) => (
+        i === 0 ? (
+          <a href={c.href} class="sm:col-span-2 lg:row-span-2 min-h-[260px] rounded-[20px] p-8 flex flex-col justify-end gap-[10px] transition-[filter] hover:brightness-[.97]" style={`background:${c.bg}`}>
+            <span class="font-display text-[30px] md:text-[34px] leading-tight">{c.title}</span>
+            <span class="text-[18px] leading-relaxed text-reed-ink max-w-[380px]">{c.desc}</span>
+            <span class="text-[16px] font-bold mt-2">Explore →</span>
+          </a>
+        ) : (
+          <a href={c.href} class="min-h-[170px] rounded-[20px] p-[26px] flex flex-col justify-end gap-[6px] transition-[filter] hover:brightness-[.97]" style={`background:${c.bg}`}>
+            <span class="font-display text-[24px] leading-tight">{c.title}</span>
+            <span class="text-[16px] leading-[1.45] text-ink-soft">{c.desc}</span>
+          </a>
+        )
+      ))}
+    </div>
+  </section>
+
+  <!-- Start here: real, indexable guidance on the home page -->
+  <section class="mx-4 md:mx-12 xl:mx-auto xl:max-w-[1184px] px-6 py-10 md:p-16 bg-night text-[#eef3f1] rounded-[28px]">
+    <div class="grid gap-8 lg:gap-14 lg:grid-cols-[1fr_1.2fr] items-start">
+      <h2 class="font-display text-[34px] md:text-[46px] leading-[1.08] m-0">New to backyard ducks? Start here</h2>
+      <div class="flex flex-col gap-4 text-[17px] md:text-[18px] leading-[1.65] text-night-muted home-dark-prose">
+        <p class="m-0">
+          Ducks are easy-going, hardy and endlessly entertaining, and a small group fits happily in a
+          suburban yard. They're social birds, so plan on at least two, and check your city, county or
+          HOA rules on backyard poultry before you buy.
+        </p>
+        <p class="m-0">
+          They're different from chickens in a few ways that matter. Ducks sleep on the floor instead of
+          perching, so their house needs floor space and a low entrance. They need water deep enough to
+          dunk their whole head, which keeps their eyes and nostrils clean, but they don't need a pond:
+          <a href="/do-ducks-need-a-pond/">here's what they really need</a>. And they love to splash, so
+          plan for drainage from day one.
+        </p>
+        <p class="m-0">
+          If noise is a worry, choose carefully: female ducks of most breeds have a loud quack, drakes are
+          much quieter, and Muscovies barely quack at all. Good laying breeds can give you eggs most of the
+          year, and duck eggs are prized by bakers.
+        </p>
+      </div>
+    </div>
+  </section>
+  <style>
+    .home-dark-prose a { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-bill); text-underline-offset: 3px; }
+  </style>
+
+  <!-- Latest guides -->
+  {latest.length > 0 && (
+    <section class="px-6 md:px-12 py-16 md:py-[88px] max-w-[1280px] mx-auto flex flex-col gap-9">
+      <div class="flex items-end justify-between gap-4">
+        <h2 class="font-display text-[34px] md:text-[44px] leading-[1.1] m-0">Fresh from {LEARN_NAME}</h2>
+        <a href="/learn/" class="font-bold text-[16px] shrink-0 hover:text-link">All guides →</a>
+      </div>
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {latest.map((article) => <ArticleCard article={article} />)}
+      </div>
+    </section>
+  )}
+
+  <!-- Shop -->
+  {homeProducts.length > 0 && (
+    <section class="bg-sand px-6 md:px-12 pt-[72px] pb-[88px]">
+      <div class="max-w-[1184px] mx-auto flex flex-col gap-8">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <h2 class="font-display text-[34px] md:text-[44px] leading-[1.1] m-0">{SHOP_NAME} we love</h2>
+            <p class="text-muted text-[16px] m-0">As an affiliate we may earn from qualifying purchases.</p>
+          </div>
+          <a href={SHOP_PATH} class="font-bold text-[16px] shrink-0 hover:text-link">Full shop →</a>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {homeProducts.map((p) => <ProductCard product={p} />)}
+        </div>
+      </div>
+    </section>
+  )}
+</BaseLayout>

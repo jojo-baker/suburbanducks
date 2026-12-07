@@ -1,0 +1,22 @@
+---
+// Spam-resistant contact email, from CONTACT_EMAIL in src/config/site.ts. The address is
+// stored reversed + base64-encoded in the HTML and rebuilt in the browser, so simple
+// email-harvesting bots can't scrape it. Renders nothing if no address is set yet.
+import { CONTACT_EMAIL } from '../config/site';
+const encoded = CONTACT_EMAIL ? Buffer.from(CONTACT_EMAIL.split('').reverse().join('')).toString('base64') : '';
+const fallback = CONTACT_EMAIL.replace('@', ' [at] ').replace(/\.([a-z]+)$/i, ' [dot] $1');
+---
+{encoded ? (
+  <a class="contact-email" data-e={encoded} href="#" rel="nofollow"><span>{fallback}</span></a>
+) : (
+  <span>our contact address (coming soon)</span>
+)}
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a.contact-email[data-e]').forEach((a) => {
+    const addr = atob(a.dataset.e || '').split('').reverse().join('');
+    a.href = 'mailto:' + addr;
+    a.textContent = addr;
+    a.removeAttribute('data-e');
+  });
+</script>

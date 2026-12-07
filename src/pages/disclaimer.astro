@@ -1,0 +1,45 @@
+---
+import ProsePage from '../layouts/ProsePage.astro';
+import { SITE_NAME, SHOP_NAME, SHOP_PATH } from '../config/site';
+---
+<ProsePage
+  title="Disclaimer"
+  seoTitle="Disclaimer & Affiliate Disclosure"
+  description={`Important information about the guidance, affiliate links and advice published on ${SITE_NAME}.`}
+  updated="December 2026"
+>
+  <h2>General information</h2>
+  <p>
+    The information provided by {SITE_NAME} ("we", "us" or "our") on this website is for general
+    informational and educational purposes only. All information is provided in good faith; however, we make no
+    representation or warranty of any kind regarding the accuracy, adequacy, validity, reliability or
+    completeness of any information on the site.
+  </p>
+
+  <h2>Not veterinary advice</h2>
+  <p>
+    Content about duck health, illness, diet and care is <strong>not a substitute for professional
+    veterinary advice</strong>. Always consult a qualified veterinarian with any questions about the health of
+    your birds. Never disregard professional advice or delay seeking it because of something you read here.
+  </p>
+
+  <h2>Feeding guides</h2>
+  <p>
+    Our feeding guides describe what is generally considered safe in moderation for healthy adult ducks.
+    Every flock is different: introduce new foods slowly and watch for any adverse reaction. When in doubt,
+    leave it out.
+  </p>
+
+  <h2>Affiliate links</h2>
+  <p>
+    {SITE_NAME} participates in affiliate programs. This means we may earn a commission on qualifying
+    purchases made through links on this site, at no additional cost to you. We only recommend products we
+    believe are genuinely useful to backyard duck keepers. See our <a href={SHOP_PATH}>{SHOP_NAME}</a> page and <a href="/terms/">Terms &amp; Conditions</a> for more.
+  </p>
+
+  <h2>External links</h2>
+  <p>
+    This site may contain links to other websites that are not operated by us. We have no control over, and
+    assume no responsibility for, the content or practices of any third-party sites.
+  </p>
+</ProsePage>

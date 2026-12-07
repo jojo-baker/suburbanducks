@@ -1,0 +1,32 @@
+---
+import BaseLayout from './BaseLayout.astro';
+interface Props {
+  title: string;
+  /** Optional <title> tag text (before " · the brand"); defaults to title. */
+  seoTitle?: string;
+  description?: string;
+  intro?: string;
+  updated?: string;
+}
+const { title, seoTitle, description, intro, updated } = Astro.props;
+---
+<BaseLayout title={seoTitle ?? title} description={description}>
+  <article class="max-w-[820px] mx-auto px-6 md:px-12 pt-14 pb-[72px]">
+    <h1 class="font-display text-[40px] md:text-[56px] leading-[1.04] tracking-[-.02em] m-0 mb-4">{title}</h1>
+    {updated && <p class="text-soft text-sm font-bold m-0 mb-6">Last updated {updated}</p>}
+    {intro && <p class="text-[19px] text-muted leading-relaxed m-0 mb-8">{intro}</p>}
+    <div class="prose">
+      <slot />
+    </div>
+  </article>
+
+  <style>
+    .prose :global(p) { font-size: 17px; line-height: 1.75; color: var(--color-ink-soft); margin: 0 0 20px; }
+    .prose :global(h2) { font-family: var(--font-display); font-weight: 400; font-size: 28px; letter-spacing: -0.015em; margin: 34px 0 14px; }
+    .prose :global(h3) { font-family: var(--font-display); font-weight: 400; font-size: 21px; margin: 26px 0 10px; }
+    .prose :global(ul) { font-size: 17px; line-height: 1.7; color: var(--color-ink-soft); margin: 0 0 22px; padding-left: 22px; }
+    .prose :global(li) { margin-bottom: 8px; }
+    .prose :global(a) { color: var(--color-link); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    .prose :global(strong) { font-weight: 700; }
+  </style>
+</BaseLayout>

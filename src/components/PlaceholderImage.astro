@@ -1,0 +1,21 @@
+---
+// Stand-in for a not-yet-supplied photo. Mirrors the hatched placeholder
+// blocks in the Claude Design export. Swap these out for real <img> later.
+interface Props {
+  label: string;
+  bg?: string;
+  dashed?: boolean;
+  class?: string;
+}
+const { label, bg = '#F1EEE5', dashed = false, class: klass = '' } = Astro.props;
+---
+<div
+  class:list={[
+    'flex items-center justify-center hatch overflow-hidden',
+    dashed ? 'rounded-3xl border-2 border-dashed border-border-strong' : '',
+    klass,
+  ]}
+  style={`background-color:${bg}`}
+>
+  <span class="font-mono text-xs text-soft px-3 text-center">{label}</span>
+</div>

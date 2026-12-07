@@ -1,0 +1,177 @@
+---
+import '@fontsource/young-serif/400.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import '../styles/global.css';
+// Self-hosted fonts (no Google Fonts request). Preload the Latin files used on every page.
+import serifLatin from '@fontsource/young-serif/files/young-serif-latin-400-normal.woff2?url';
+import groteskLatin from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
+import PromoBar from '../components/PromoBar.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { REGION_SCRIPT } from '../config/affiliate';
+import { GA4_ID, ADSENSE_CLIENT } from '../config/env';
+import { SITE_NAME, SITE_DESCRIPTION } from '../config/site';
+import { imageUrl } from '../lib/images';
+
+interface Props {
+  title: string;
+  /** Use this exact <title> instead of "{title} · {SITE_NAME}". */
+  fullTitle?: string;
+  /** Open Graph type: "article" for blog posts. */
+  ogType?: 'website' | 'article';
+  /** Structured data (schema.org JSON-LD objects) for this page. */
+  schema?: Record<string, unknown>[];
+  description?: string;
+  showPromo?: boolean;
+  /** Social share image: a name from src/assets/images/ (e.g. "hero-home"). Defaults to the site social card. */
+  image?: string;
+  /** Alt text for the social share image (defaults to the page title). */
+  imageAlt?: string;
+  /** Keep this page out of search results (robots noindex, follow). */
+  noindex?: boolean;
+}
+
+const {
+  title,
+  fullTitle: fullTitleOverride,
+  ogType = 'website',
+  schema = [],
+  description = SITE_DESCRIPTION,
+  showPromo = true,
+  image,
+  imageAlt,
+  noindex = false,
+} = Astro.props;
+
+// Append the brand only when the result stays within ~65 chars, so search results don't truncate titles.
+const BRAND_SUFFIX = ` · ${SITE_NAME}`;
+const fullTitle =
+  fullTitleOverride ??
+  (title === SITE_NAME || title.length + BRAND_SUFFIX.length > 65 ? title : `${title}${BRAND_SUFFIX}`);
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogPath = (await imageUrl(image, 1200)) ?? (await imageUrl('social-card', 1200));
+const ogImage = ogPath ? new URL(ogPath, Astro.site).href : undefined;
+const favicon48 = await imageUrl('favicon', 48, 'png');
+const favicon192 = await imageUrl('favicon', 192, 'png');
+const appleIcon = await imageUrl('favicon', 180, 'png');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Light-only site: stops browsers in dark mode painting dark defaults before the CSS applies. -->
+    <meta name="color-scheme" content="light" />
+
+    {ADSENSE_CLIENT && (
+      <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossorigin="anonymous"></script>
+    )}
+
+    {GA4_ID && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}></script>
+        <script is:inline define:vars={{ id: GA4_ID }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+          gtag('config', id);
+
+          // Small helper so any script can fire a GA4 event: trackEvent(name, params).
+          window.trackEvent = function (name, params) { gtag('event', name, params || {}); };
+
+          // Affiliate store per outbound link, by hostname (Awin tracking links are
+          // unwrapped via their ued= destination). Each store/region fires its own
+          // GA4 event, e.g. AmazonUSClick, OmletAUClick. Add stores as they approve you.
+          var STORES = [
+            [/(^|\.)amazon\.com\.au$/, 'AmazonAUClick', 'Amazon', 'AU'],
+            [/(^|\.)amazon\.com$/, 'AmazonUSClick', 'Amazon', 'US'],
+            [/(^|\.)omlet\.com\.au$/, 'OmletAUClick', 'Omlet', 'AU'],
+            [/(^|\.)omlet\.us$/, 'OmletUSClick', 'Omlet', 'US'],
+          ];
+          function storeFor(a) {
+            var u;
+            try { u = new URL(a.href, location.href); } catch (err) { return null; }
+            if (/(^|\.)awin1\.com$/.test(u.hostname) && u.searchParams.get('ued')) {
+              try { u = new URL(u.searchParams.get('ued')); } catch (err) { return null; }
+            }
+            for (var i = 0; i < STORES.length; i++) {
+              if (STORES[i][0].test(u.hostname)) return { event: STORES[i][1], store: STORES[i][2], region: STORES[i][3], url: u.href };
+            }
+            return null;
+          }
+
+          // Delegated click tracking:
+          //  - any element with data-ga-event fires that GA4 event (data-ga-name /
+          //    data-ga-category passed along), e.g. product_click;
+          //  - any link to an affiliate store also fires that store's event.
+          // auxclick catches middle-click "open in new tab".
+          function onClick(e) {
+            if (e.type === 'auxclick' && e.button !== 1) return;
+            var el = e.target.closest('[data-ga-event]');
+            var a = e.target.closest('a[href]');
+            var shop = a ? storeFor(a) : null;
+            var params = {};
+            var named = e.target.closest('[data-ga-name]');
+            if (named) params.item_name = named.dataset.gaName;
+            else if (shop && a) params.item_name = (a.textContent || '').trim().slice(0, 100);
+            var cat = e.target.closest('[data-ga-category]');
+            if (cat) params.item_category = cat.dataset.gaCategory;
+            if (shop) {
+              params.store = shop.store;
+              if (shop.region) params.store_region = shop.region;
+              params.link_url = shop.url;
+            }
+            if (el) window.trackEvent(el.dataset.gaEvent, params);
+            if (shop) window.trackEvent(shop.event, params);
+          }
+          document.addEventListener('click', onClick);
+          document.addEventListener('auxclick', onClick);
+        </script>
+      </>
+    )}
+
+    {favicon48 ? (
+      <>
+        <link rel="icon" type="image/png" sizes="48x48" href={favicon48} />
+        <link rel="icon" type="image/png" sizes="192x192" href={favicon192} />
+        <link rel="apple-touch-icon" href={appleIcon} />
+      </>
+    ) : (
+      <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦆</text></svg>" />
+    )}
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    {schema.map((s) => (
+      <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...s })} />
+    ))}
+    {ogImage && (
+      <>
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:alt" content={imageAlt ?? fullTitle} />
+        <meta name="twitter:image" content={ogImage} />
+      </>
+    )}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <link rel="preload" href={groteskLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={serifLatin} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="min-h-screen bg-cream text-ink font-body">
+    {showPromo && <PromoBar />}
+    <Nav />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+    <script is:inline set:html={REGION_SCRIPT}></script>
+  </body>
+</html>

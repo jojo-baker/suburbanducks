@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from 'astro';
+import CategoryPage from '../../components/CategoryPage.astro';
+import { productCategories, productsByCategory, OWN_PAGE_CATEGORIES } from '../../data/products';
+
+export const getStaticPaths = (() =>
+  productCategories.filter((c) => !(c.slug in OWN_PAGE_CATEGORIES) && productsByCategory(c.slug).length > 0).map((c) => ({
+    params: { cat: c.slug },
+    props: { cat: c },
+  }))) satisfies GetStaticPaths;
+
+const { cat } = Astro.props;
+---
+<CategoryPage cat={cat} />

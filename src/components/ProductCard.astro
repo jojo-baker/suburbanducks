@@ -1,0 +1,78 @@
+---
+import { productUrl, categoryName, productCategoryHref, type Product } from '../data/products';
+import { withVersion, srcsetWithVersion } from '../lib/asset-version';
+
+interface Props {
+  product: Product;
+  /** Compact horizontal card (thumbnail + title + link) for the post sidebar. */
+  compact?: boolean;
+}
+const { product: p, compact = false } = Astro.props;
+// Store-hosted images: ask Shopify's CDN for a card-sized copy instead of the 2000px original.
+const sized = (src: string) => (src && /^https:\/\/cdn\.shopify\.com\//.test(src) ? `${src}${src.includes('?') ? '&' : '?'}width=${compact ? 120 : 600}` : src);
+const img = withVersion(sized(p.image));
+// When a region's listing has its own photo (e.g. a different brand on Amazon AU), each
+// region's image rides along as data-src-<region>; BaseLayout's region script swaps it in.
+const offerImgs = p.regions.map((r) => [r, p.offers[r]?.image || p.image] as const);
+const regionImgs = new Set(offerImgs.map(([, src]) => src)).size > 1
+  ? Object.fromEntries(offerImgs.map(([r, src]) => [`data-src-${r}`, withVersion(sized(src))]))
+  : {};
+
+// The HTML links to the product's first region (US where sold there: our main
+// audience and what search engines see). Each region's link rides along as
+// data-href-<region>; BaseLayout's region script swaps to the visitor's region.
+const href = productUrl(p);
+const regionHrefs = Object.fromEntries(p.regions.map((r) => [`data-href-${r}`, p.offers[r]!.url]));
+const ext = { href, target: '_blank', rel: 'noopener sponsored', ...regionHrefs };
+// Titles can differ by region (e.g. "6ft run" vs "2m run").
+const regionTitles = Object.fromEntries(p.regions.map((r) => [`data-text-${r}`, p.offers[r]!.title]));
+
+const birds =
+  p.maxBirds == null ? '' : p.minBirds != null && p.minBirds !== p.maxBirds ? `${p.minBirds}–${p.maxBirds} ducks` : `Up to ${p.maxBirds} ducks`;
+const showBirds = birds && ['duck-houses', 'duck-runs'].includes(p.category);
+
+const data = {
+  'data-category': p.category,
+  'data-regions': p.regions.join(' '),
+  'data-birds-min': p.minBirds ?? '',
+  'data-birds-max': p.maxBirds ?? '',
+  'data-search': `${p.name} ${p.brand} ${p.store} ${p.description} ${p.subcategory.replace(/-/g, ' ')}`.toLowerCase(),
+  // Analytics: the click listener in BaseLayout reads these for any link in the card.
+  'data-ga-name': p.name,
+  'data-ga-category': p.category,
+};
+---
+{compact ? (
+  <div {...data} class="product-card bg-white rounded-[16px] overflow-hidden flex items-center gap-3 p-3 card-lift">
+    <a {...ext} class="relative h-[60px] w-[60px] shrink-0 rounded-[10px] bg-white overflow-hidden">
+      {img ? (
+        <img src={img} {...regionImgs} alt={p.imageAlt ?? p.name} loading="lazy" class="absolute inset-0 h-full w-full object-contain" />
+      ) : (
+        <span class="absolute inset-0 flex items-center justify-center text-[26px] opacity-30">🦆</span>
+      )}
+    </a>
+    <div class="min-w-0 flex-1">
+      <a {...ext} {...regionTitles} class="block font-bold text-[14px] leading-tight text-ink hover:text-link transition-colors line-clamp-2 mb-1">{p.name}</a>
+      <a {...ext} data-ga-event="product_click" data-ga-name={p.name} data-ga-category={p.category} class="inline-block text-link font-bold text-[13px]">Shop now ↗</a>
+    </div>
+  </div>
+) : (
+  <div {...data} class="product-card bg-white rounded-[20px] overflow-hidden flex flex-col p-5 gap-[10px] card-lift">
+    <a {...ext} class="block relative aspect-square bg-white">
+      {img ? (
+        <img src={img} {...regionImgs} alt={p.imageAlt ?? p.name} loading="lazy" class="absolute inset-0 h-full w-full object-contain" />
+      ) : (
+        <span class="absolute inset-0 flex items-center justify-center text-[42px] opacity-30">🦆</span>
+      )}
+      {showBirds && (
+        <span class="absolute left-0 top-0 bg-accent-soft text-ink font-semibold text-[12px] px-[10px] py-[5px] rounded-full">🦆 {birds}</span>
+      )}
+    </a>
+    <div class="flex flex-col flex-1">
+      <a href={productCategoryHref(p.category)} class="text-[14px] text-muted mb-[6px] hover:text-link transition-colors">{categoryName(p.category)}</a>
+      <a {...ext} {...regionTitles} class="font-bold text-[17px] mb-1 leading-snug text-ink hover:text-link transition-colors line-clamp-3">{p.name}</a>
+      <span class="text-[13px] text-soft mb-3">{p.store}</span>
+      <a {...ext} data-ga-event="product_click" data-ga-name={p.name} data-ga-category={p.category} data-ga-store={p.store} class="mt-auto self-start text-[15px] font-bold text-link hover:text-ink transition-colors">Shop now ↗</a>
+    </div>
+  </div>
+)}

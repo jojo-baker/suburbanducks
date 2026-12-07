@@ -1,0 +1,217 @@
+---
+// The Learning Center: every article on one page, with a search box and category filters that
+// work instantly in the browser (no page reload). The URL follows the filters
+// (/learn/?category=health-and-care, /learn/?q=mites) so views can be shared and bookmarked;
+// the old /category/<slug>/ archives and /learn/page/N/ pages 301 here (public/_redirects).
+// All articles are in the HTML, 20 shown at first with "Show more", so every one is crawlable.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageBanner from '../../components/PageBanner.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { blogCategories, categorySlug, categoryHub } from '../../lib/categories';
+
+import { LEARN_NAME, SITE_NAME } from '../../config/site';
+
+const PAGE_SIZE = 20;
+// Default order: the main guides first (in this order), then other hand-written articles, then
+// breed profiles, then food articles; newest first within each group. Search ranks by match.
+// Main guides first (in this order), then everything else newest first. Add pillar slugs as they launch.
+const PILLARS: string[] = [];
+const group = (id: string) => (PILLARS.includes(id) ? 0 : 1);
+const articles = (await getCollection('blog'))
+  .filter((a) => !a.data.draft)
+  .sort((a, b) =>
+    group(a.id) - group(b.id) ||
+    (group(a.id) === 0 ? PILLARS.indexOf(a.id) - PILLARS.indexOf(b.id) : 0) ||
+    b.data.date.valueOf() - a.data.date.valueOf());
+const chips = blogCategories.map((name) => ({ name, slug: name === 'All' ? '' : categorySlug[name] }));
+const hubs = Object.entries(categoryHub).map(([name, h]) => ({ slug: categorySlug[name], ...h }));
+// Lower-case words only (hyphens become spaces, so "egg-laying" matches "egg laying").
+// Heading and intro shown for each filter (swapped in the browser; the HTML keeps the "All" text).
+const HEADINGS: Record<string, { h1: string; intro: string }> = {
+  '': { h1: 'Backyard duck guides', intro: 'Practical, plain-English guides for keeping a few ducks in a suburban yard. Search for a topic, or filter by category.' },
+  breeds: { h1: 'Duck breeds', intro: 'Size, temperament, noise level and egg output, so you can choose ducks that suit your yard and your neighbours.' },
+  housing: { h1: 'Duck housing', intro: 'Duck houses, runs, water and keeping the ground from turning to mud.' },
+  feeding: { h1: 'Feeding ducks', intro: 'What to feed ducks and ducklings, what to avoid, and healthy treats.' },
+  'health-and-care': { h1: 'Duck health & care', intro: 'Spot problems early and know when to call a vet.' },
+  eggs: { h1: 'Duck eggs', intro: 'Laying, egg quality and how duck eggs compare with chicken eggs.' },
+  ducklings: { h1: 'Raising ducklings', intro: 'Brooders, warmth, water and feeding for healthy ducklings.' },
+  lifestyle: { h1: 'Life with ducks', intro: 'Everyday life with a backyard flock of ducks.' },
+};
+const plain = (s: string) => s.replace(/<[^>]+>/g, ' ').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+---
+<BaseLayout
+  image="learn-hero"
+  title="Backyard Duck Guides & How-Tos"
+  description="Free backyard duck guides: duck breeds, housing, feeding, health, duck eggs and raising ducklings. Search or filter by topic."
+>
+  <div class="max-w-[1180px] mx-auto px-4 md:px-12 pt-14 pb-[72px]">
+    <div class="mb-7">
+      <PageBanner name="learn-hero" alt="A small group of white and brown ducks dabbling in a shallow tub in a grassy backyard" class="h-[220px] md:h-[400px]" priority />
+    </div>
+
+    <span class="inline-block bg-accent-soft text-link font-bold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full mb-[18px]">{LEARN_NAME.toUpperCase()} · LEARNING CENTER</span>
+    <h1 id="learn-h1" class="font-display text-[40px] md:text-[56px] leading-[1.04] tracking-[-.02em] m-0 mb-[10px]">{HEADINGS[''].h1}</h1>
+    <p id="learn-intro" class="text-[18px] text-muted m-0 mb-6 leading-relaxed max-w-[640px]">{HEADINGS[''].intro}</p>
+    <script type="application/json" id="learn-headings" set:html={JSON.stringify(HEADINGS)} />
+
+    <!-- ===================== Search + filters ===================== -->
+    <label class="relative block max-w-[720px] mb-5">
+      <span class="sr-only">Search articles</span>
+      <svg viewBox="0 0 20 20" class="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-soft" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m14 14 4 4M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Z" /></svg>
+      <input
+        id="learn-q"
+        type="search"
+        autocomplete="off"
+        placeholder="Search guides, e.g. pond, ducklings, eggs"
+        class="w-full bg-white border-2 border-border-strong rounded-full pl-14 pr-5 py-[14px] text-[17px] text-ink focus:outline-none focus:border-ink"
+      />
+    </label>
+    <div class="flex gap-[10px] flex-wrap mb-8" role="group" aria-label="Filter by category">
+      {chips.map((c) => (
+        <a
+          href={c.slug ? `/learn/?category=${c.slug}` : '/learn/'}
+          data-cat={c.slug}
+          class="learn-chip border font-medium text-[15px] px-[14px] py-2 rounded-full transition-colors"
+          aria-current={c.slug ? undefined : 'true'}
+        >{c.name}</a>
+      ))}
+    </div>
+
+    <!-- Banner to a category's main page (Breeds, Chicken Coops, Nutrition) -->
+    {hubs.map((h) => (
+      <a href={h.href} data-hub={h.slug} hidden class="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-reed rounded-[20px] px-6 py-5 md:px-8 md:py-6 mb-8 transition-colors hover:brightness-[.97]">
+        <div>
+          <div class="font-display text-[22px] md:text-[24px] leading-tight text-ink mb-1">{h.title}</div>
+          <p class="m-0 text-[16px] leading-relaxed text-reed-ink max-w-[620px]">{h.text}</p>
+        </div>
+        <span class="shrink-0 self-start sm:self-center bg-ink text-white font-bold text-[15px] px-5 py-3 rounded-[10px] group-hover:bg-ink-soft transition-colors">{h.cta} →</span>
+      </a>
+    ))}
+
+    <p id="learn-count" class="text-[15px] text-muted m-0 mb-5" aria-live="polite">{articles.length} guides</p>
+
+    <!-- ===================== Articles ===================== -->
+    <div id="learn-grid" class="grid gap-4 md:gap-5 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {articles.map((a, i) => (
+        <div
+          class="learn-item"
+          data-cats={a.data.categories.map((c) => categorySlug[c]).join(' ')}
+          data-title={plain(a.data.title)}
+          data-text={plain(`${a.data.excerpt} ${a.data.tags.join(' ')} ${a.data.categories.join(' ')} ${a.id.replace(/-/g, ' ')}`)}
+          data-order={i}
+          hidden={i >= PAGE_SIZE}
+        >
+          <ArticleCard article={a} tile />
+        </div>
+      ))}
+    </div>
+    <p id="learn-empty" class="hidden text-center text-muted text-[17px] py-12 m-0">
+      No guides match that yet. Try a different word, or <a href="/learn/" class="text-link font-bold underline">see all guides</a>.
+    </p>
+    <div id="learn-more-wrap" class="text-center mt-10">
+      <button id="learn-more" type="button" class="border-[1.5px] border-border-strong bg-white text-ink font-bold text-[16px] px-6 py-3 rounded-full cursor-pointer hover:border-ink">Show more guides</button>
+    </div>
+
+  </div>
+</BaseLayout>
+
+<style>
+  .learn-chip[aria-current='true'] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+  .learn-chip:not([aria-current='true']) { border-color: var(--color-border-strong); color: var(--color-ink); }
+  .learn-chip:not([aria-current='true']):hover { background: var(--color-accent-soft); }
+</style>
+
+<script>
+  const PAGE = 20;
+  const SITE = document.querySelector('meta[property="og:site_name"]')?.getAttribute('content') || '';
+  const q = document.getElementById('learn-q') as HTMLInputElement;
+  const grid = document.getElementById('learn-grid')!;
+  const items = [...grid.querySelectorAll<HTMLElement>('.learn-item')];
+  const chips = [...document.querySelectorAll<HTMLAnchorElement>('.learn-chip')];
+  const hubs = [...document.querySelectorAll<HTMLElement>('[data-hub]')];
+  const count = document.getElementById('learn-count')!;
+  const empty = document.getElementById('learn-empty')!;
+  const moreWrap = document.getElementById('learn-more-wrap')!;
+  const more = document.getElementById('learn-more') as HTMLButtonElement;
+  const validCats = new Set(chips.map((c) => c.dataset.cat).filter(Boolean));
+  const HEADINGS: Record<string, { h1: string; intro: string }> = JSON.parse(document.getElementById('learn-headings')!.textContent!);
+  const h1 = document.getElementById('learn-h1')!;
+  const intro = document.getElementById('learn-intro')!;
+
+  let cat = '';
+  let shown = PAGE;
+
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const stem = (w: string) => w.replace(/(ies|es|s)$/, '');
+  // Every word must appear (ignoring plurals), unless `any` is set (the fallback when nothing
+  // matches all words). Title hits rank above body hits.
+  function score(el: HTMLElement, words: string[], any = false) {
+    if (!words.length) return 1;
+    const title = el.dataset.title!;
+    const text = el.dataset.text!;
+    let s = 0;
+    for (const w of words) {
+      const st = stem(w);
+      if (title.includes(st)) s += new RegExp(`(^| )${st}(es|s)?( |$)`).test(title) ? 15 : 10; // whole word beats part of a word
+      else if (text.includes(st)) s += 3;
+      else if (!any) return 0;
+    }
+    if (title.includes(words.join(' '))) s += 20;
+    return s;
+  }
+
+  function render(pushUrl = true) {
+    const words = norm(q.value).split(' ').filter((w) => w.length > 1);
+    const inCat = (el: HTMLElement) => !cat || el.dataset.cats!.split(' ').includes(cat);
+    let list = items.map((el) => ({ el, s: inCat(el) ? score(el, words) : 0 })).filter((x) => x.s > 0);
+    if (!list.length && words.length > 1) list = items.map((el) => ({ el, s: inCat(el) ? score(el, words, true) : 0 })).filter((x) => x.s > 0);
+    // Newest first, or best match first when searching.
+    list.sort((a, b) => (words.length ? b.s - a.s : 0) || Number(a.el.dataset.order) - Number(b.el.dataset.order));
+    const visible = new Set(list.slice(0, shown).map((x) => x.el));
+    items.forEach((el) => (el.hidden = !visible.has(el)));
+    list.forEach((x) => grid.appendChild(x.el)); // grid shows DOM order
+
+    chips.forEach((c) => ((c.dataset.cat || '') === cat ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current')));
+    hubs.forEach((h) => (h.hidden = h.dataset.hub !== cat));
+    const heading = HEADINGS[cat] ?? HEADINGS[''];
+    h1.textContent = heading.h1;
+    intro.textContent = heading.intro;
+    document.title = cat ? `${heading.h1} · ${SITE}` : `Backyard Duck Guides & How-Tos · ${SITE}`;
+    const label = cat ? chips.find((c) => c.dataset.cat === cat)!.textContent!.trim() : '';
+    count.textContent = `${list.length} ${list.length === 1 ? 'guide' : 'guides'}${label ? ` in ${label}` : ''}${words.length ? ` matching “${q.value.trim()}”` : ''}`;
+    empty.classList.toggle('hidden', list.length > 0);
+    moreWrap.hidden = list.length <= shown;
+    more.textContent = `Show more guides (${list.length - Math.min(shown, list.length)} more)`;
+
+    if (pushUrl) {
+      const params = new URLSearchParams();
+      if (cat) params.set('category', cat);
+      if (q.value.trim()) params.set('q', q.value.trim());
+      const url = `/learn/${params.toString() ? `?${params}` : ''}`;
+      if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+    }
+  }
+
+  // Searching and filtering don't stack: picking a category clears the search, and typing a
+  // search goes back to All, so a search always looks through every guide.
+  function setCat(next: string) {
+    cat = validCats.has(next) ? next : '';
+    if (cat) q.value = '';
+    shown = PAGE;
+    render();
+  }
+
+  // Category buttons and in-page topic links filter without leaving the page.
+  chips.forEach((c) => c.addEventListener('click', (e) => { e.preventDefault(); setCat(c.dataset.cat || ''); }));
+  document.querySelectorAll<HTMLAnchorElement>('[data-cat-link]').forEach((a) =>
+    a.addEventListener('click', (e) => { e.preventDefault(); setCat(a.dataset.catLink!); window.scrollTo({ top: q.getBoundingClientRect().top + scrollY - 120, behavior: 'smooth' }); }));
+  q.addEventListener('input', () => { if (q.value.trim()) cat = ''; shown = PAGE; render(); });
+  more.addEventListener('click', () => { shown += PAGE * 2; render(false); });
+
+  // Start from the URL (?category=…&q=…), e.g. links from the menu or the old category pages.
+  const params = new URLSearchParams(location.search);
+  cat = validCats.has(params.get('category') || '') ? params.get('category')! : '';
+  q.value = params.get('q') || '';
+  render(false);
+</script>

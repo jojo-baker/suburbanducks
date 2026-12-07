@@ -1,0 +1,37 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import SiteImage from './SiteImage.astro';
+import { categoryColor } from '../lib/categories';
+
+interface Props {
+  article: CollectionEntry<'blog'>;
+  /** Compact white card (no excerpt) for dense grids like the Learn page. */
+  tile?: boolean;
+}
+const { article, tile = false } = Astro.props;
+const { title, excerpt, categories, readingTime, heroImage, heroAlt } = article.data;
+const primary = categories[0] ?? 'Lifestyle';
+const bg = categoryColor[primary] ?? '#E7F0EE';
+---
+{tile ? (
+<a href={`/${article.id}/`} data-categories={categories.join('|')} class="group h-full flex flex-col bg-white border border-border rounded-[20px] overflow-hidden transition-shadow hover:shadow-[0_10px_30px_rgba(30,30,28,.08)]">
+  <div class="aspect-square border-b border-border overflow-hidden">
+    <SiteImage name={heroImage ?? `posts/${article.id}`} alt={heroAlt ?? title} widths={[480]} sizes="(min-width: 1180px) 270px, (min-width: 640px) 45vw, 90vw" bg={bg} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+  </div>
+  <div class="flex-1 flex flex-col gap-1 p-4">
+    <span class="font-semibold text-[13px] text-soft">{primary} · {readingTime} read</span>
+    <div class="font-bold text-[16px] leading-[1.3] group-hover:text-link transition-colors">{title}</div>
+  </div>
+</a>
+) : (
+<a href={`/${article.id}/`} data-categories={categories.join('|')} class="group flex flex-col gap-[14px]">
+  <div class="aspect-[4/3] rounded-[16px] overflow-hidden" style={`background-color:${bg}`}>
+    <SiteImage name={heroImage ?? `posts/${article.id}`} alt={heroAlt ?? title} widths={[480]} sizes="(min-width: 1180px) 280px, (min-width: 640px) 45vw, 90vw" bg={bg} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+  </div>
+  <div class="flex flex-col gap-2">
+    <span class="font-semibold text-[14px] text-muted">{primary} · {readingTime} read</span>
+    <div class="font-bold text-[20px] leading-[1.3] group-hover:text-link transition-colors">{title}</div>
+    <p class="text-muted text-[15px] leading-relaxed m-0 line-clamp-3">{excerpt}</p>
+  </div>
+</a>
+)}

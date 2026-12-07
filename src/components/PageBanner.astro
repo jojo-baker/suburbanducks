@@ -1,0 +1,14 @@
+---
+// Full-width photo banner for standalone pages: an image from src/assets/images/ by name.
+// The photo fills the box and is cropped to it, so keep subjects central.
+import SiteImage from './SiteImage.astro';
+interface Props {
+  name: string;
+  alt: string;
+  class?: string;
+  priority?: boolean;
+  focus?: string;
+}
+const { name, alt, class: klass = 'h-[200px] md:h-[280px]', priority = false, focus = 'center' } = Astro.props;
+---
+<SiteImage name={name} alt={alt} widths={[960, 1600]} sizes="(min-width: 1180px) 1084px, 100vw" priority={priority} focus={focus} class:list={['w-full object-cover rounded-3xl block', klass]} />

@@ -1,0 +1,46 @@
+---
+import Logo from './Logo.astro';
+import { SITE_NAME, SHOP_NAME, SHOP_PATH } from '../config/site';
+// Topic links filter the Learn page until each topic has its own hub page; when a hub
+// launches (e.g. /duck-breeds/), point its link there.
+const learnLinks = [
+  { href: '/learn/?category=breeds', label: 'Breeds' },
+  { href: '/learn/?category=housing', label: 'Housing' },
+  { href: '/learn/?category=feeding', label: 'Feeding' },
+  { href: '/learn/?category=health-and-care', label: 'Health' },
+  { href: '/learn/?category=eggs', label: 'Eggs' },
+  { href: '/learn/?category=ducklings', label: 'Ducklings' },
+  { href: '/learn/', label: 'Learn' },
+];
+const shopLink = { href: SHOP_PATH, label: SHOP_NAME };
+---
+<header class="sticky top-0 z-20 flex items-center gap-8 px-4 py-4 md:px-8 xl:px-14 xl:py-[18px] border-b border-border bg-cream">
+  <a href="/" class="flex items-center shrink-0" aria-label={`${SITE_NAME} - home`}>
+    <Logo />
+  </a>
+
+  <nav class="hidden xl:flex flex-1 items-center gap-5 font-medium text-[15px] 2xl:text-[16px] text-ink whitespace-nowrap">
+    {learnLinks.map((l) => (
+      <a href={l.href} class="hover:text-link transition-colors">{l.label}</a>
+    ))}
+  </nav>
+  <a href={shopLink.href} class="hidden xl:inline-block shrink-0 bg-ink text-white text-[15px] font-semibold px-5 py-3 rounded-[10px] hover:bg-ink-soft transition-colors">{shopLink.label}</a>
+
+  <button id="nav-toggle" class="xl:hidden ml-auto text-ink text-2xl leading-none p-1" aria-label="Toggle menu" aria-expanded="false">☰</button>
+</header>
+
+<div id="mobile-menu" class="hidden xl:hidden border-b border-border bg-cream px-4 md:px-8 py-4 flex-col gap-1 font-medium text-ink sticky top-[77px] z-20">
+  {[...learnLinks, shopLink].map((l) => (
+    <a href={l.href} class="py-[6px] hover:text-link transition-colors">{l.label}</a>
+  ))}
+</div>
+
+<script>
+  const toggle = document.getElementById('nav-toggle');
+  const menu = document.getElementById('mobile-menu');
+  toggle?.addEventListener('click', () => {
+    const open = menu?.classList.toggle('hidden');
+    menu?.classList.toggle('flex', !open);
+    toggle.setAttribute('aria-expanded', String(open === false));
+  });
+</script>

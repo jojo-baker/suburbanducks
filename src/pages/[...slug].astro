@@ -1,0 +1,502 @@
+---
+import { getCollection, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import SiteImage from '../components/SiteImage.astro';
+import { products, productsBySlugs } from '../data/products';
+import { categoryMainHref } from '../lib/categories';
+import { imageUrl, siteImage } from '../lib/images';
+import { SITE_NAME, MASCOT_NAME, SHOP_NAME, SHOP_PATH, LEARN_NAME } from '../config/site';
+
+export const getStaticPaths = (async () => {
+  // Drafts aren't built at all, so an unfinished page can never be crawled.
+  const articles = await getCollection('blog', (a) => !a.data.draft);
+  return articles.map((article) => ({
+    params: { slug: article.id },
+    props: { article },
+  }));
+}) satisfies GetStaticPaths;
+
+const { article } = Astro.props;
+const { Content } = await render(article);
+const { title, categories, author, date, readingTime } = article.data;
+const heroName = article.data.heroImage ?? `posts/${article.id}`;
+const heroUrl = await imageUrl(heroName, 1200);
+const backLink = { href: '/learn/', label: `Back to ${LEARN_NAME}` };
+
+// Sidebar: two Amazon accessories, varied per post but stable between builds.
+const accessories = products.filter((p) => p.category === 'accessories' && p.store === 'Amazon');
+let seed = 0;
+for (const ch of article.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+const sidebarProducts = accessories
+  .map((p, i) => ({ p, k: (seed + i * 2654435761) >>> 0 }))
+  .sort((a, b) => a.k - b.k)
+  .map((x) => x.p)
+  .slice(0, 2);
+
+// "Gear we recommend" box: the post's own picks, or a default for its category once products exist.
+const GEAR_BY_CATEGORY: Record<string, string[]> = {};
+const gearSlugs = article.data.products ?? GEAR_BY_CATEGORY[categories[0] ?? ''] ?? [];
+const gear = productsBySlugs(gearSlugs).filter((p) => !sidebarProducts.includes(p)).slice(0, 4);
+
+// ---- Structured data (schema.org) ----
+const site = Astro.site!;
+const pageUrl = new URL(`/${article.id}/`, site).href;
+const logoUrl = await imageUrl('favicon', 512, 'png');
+const publisher = {
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: site.href,
+  ...(logoUrl ? { logo: { '@type': 'ImageObject', url: new URL(logoUrl, site).href } } : {}),
+};
+const plain = (s: string) =>
+  s.replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+// FAQ accordions in the post body (<details class="faq">) become FAQPage structured data.
+const faqs = [...(article.body ?? '').matchAll(/<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)]
+  .map((m) => ({ q: plain(m[1]), a: plain(m[2]) }))
+  .filter((f) => f.q && f.a);
+const primaryCat = categories[0];
+const hub = primaryCat ? categoryMainHref(primaryCat) : undefined;
+const schema: Record<string, unknown>[] = [
+  {
+    '@type': 'BlogPosting',
+    headline: title,
+    description: article.data.description ?? article.data.excerpt,
+    ...(heroUrl ? { image: [new URL(heroUrl, site).href] } : {}),
+    datePublished: date.toISOString(),
+    dateModified: (article.data.updated ?? date).toISOString(),
+    author: { '@type': 'Organization', name: SITE_NAME, url: site.href },
+    publisher,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+    articleSection: primaryCat,
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: site.href },
+      ...(hub ? [{ '@type': 'ListItem', position: 2, name: primaryCat, item: new URL(hub, site).href }] : []),
+      { '@type': 'ListItem', position: hub ? 3 : 2, name: title, item: pageUrl },
+    ],
+  },
+  ...(faqs.length
+    ? [{
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      }]
+    : []),
+];
+
+// Related: posts sharing a category, in an order that differs per article (seeded by its slug).
+const relatedSeed = [...article.id].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
+const rank = (id: string) => [...id].reduce((h, ch) => (Math.imul(h ^ ch.charCodeAt(0), 2654435761) >>> 0), relatedSeed);
+const all = (await getCollection('blog'))
+  .filter((a) => a.id !== article.id && !a.data.draft && !a.data.noindex)
+  .sort((a, b) => rank(a.id) - rank(b.id));
+const sameCat = all.filter((a) => a.data.categories.some((c) => categories.includes(c)));
+const related = [...new Set([...sameCat, ...all])].slice(0, 4);
+const mascot = siteImage('mascot');
+const hasSidebar = sidebarProducts.length > 0;
+---
+<BaseLayout
+  title={article.data.seoTitle ?? title}
+  description={article.data.description ?? article.data.excerpt}
+  image={heroName}
+  imageAlt={article.data.heroAlt}
+  ogType="article"
+  schema={schema}
+  noindex={article.data.noindex}
+>
+  <div class="max-w-[1180px] mx-auto px-6 md:px-12 pt-11 pb-[72px]">
+    <a href={backLink.href} class="inline-block text-link font-bold text-sm mb-6">← {backLink.label}</a>
+
+    <!-- Full-width header + banner -->
+    <div class="flex flex-wrap gap-2 mb-[14px]">
+      {categories.map((c) => (
+        <span class="font-bold text-[12px] text-link tracking-[.06em] uppercase">{c}</span>
+      ))}
+    </div>
+    <h1 class="font-display text-[36px] md:text-[56px] leading-[1.04] tracking-[-.02em] m-0 mb-[24px] max-w-[900px]" style="text-wrap:balance">{title}</h1>
+    <div class="flex items-center gap-3 mb-[30px]">
+      <span class="h-11 w-11 rounded-full bg-accent-soft flex items-center justify-center text-[22px]" aria-hidden="true">🦆</span>
+      <div>
+        <div class="font-bold text-[15px]">{author}</div>
+        <div class="text-soft text-[13px] font-semibold">{readingTime} read</div>
+      </div>
+    </div>
+    <div class="aspect-video w-full rounded-[24px] overflow-hidden mb-[48px] bg-accent-soft">
+      <SiteImage name={heroName} alt={article.data.heroAlt ?? title} widths={[480, 960, 1600]} sizes="(min-width: 1180px) 1084px, (min-width: 768px) calc(100vw - 96px), calc(100vw - 48px)" priority class="w-full h-full object-cover" />
+    </div>
+
+    <!-- Body + sidebar -->
+    <div class:list={['grid gap-10 lg:gap-12 items-start', hasSidebar && 'lg:grid-cols-[minmax(0,1fr)_240px]']}>
+      <article class="min-w-0">
+        <div class="prose max-w-[760px]">
+          <Content />
+        </div>
+
+        <!-- Gear we recommend (region-aware Amazon links via ProductCard) -->
+        {gear.length > 0 && (
+          <section class="max-w-[760px] my-10">
+            <h2 class="font-display text-[26px] m-0 mb-1">Gear we recommend</h2>
+            <p class="text-soft text-[13px] m-0 mb-5">As an affiliate we may earn from qualifying purchases.</p>
+            <div id="post-gear" class:list={['grid gap-4', gear.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2']}>
+              {gear.map((p) => <ProductCard product={p} />)}
+            </div>
+          </section>
+        )}
+
+        <!-- Shop callout -->
+        <div class="max-w-[760px] bg-accent-pale rounded-[20px] px-7 py-6 my-8 flex items-center gap-5">
+          {mascot && <SiteImage name="mascot" alt={`${MASCOT_NAME} the duck`} widths={[240]} sizes="90px" class="h-[110px] w-auto shrink-0 hidden sm:block" />}
+          <div>
+            <div class="font-display text-[19px] mb-1">Everything your ducks need</div>
+            <p class="text-ink-soft text-[15px] leading-relaxed m-0 mb-3">Duck houses, pools, feeders and the small extras that make daily duck care easier, all in one place.</p>
+            <a href={SHOP_PATH} class="text-ink font-bold text-[15px]">Shop {SHOP_NAME} →</a>
+          </div>
+        </div>
+
+        <!-- Share row -->
+        <div id="share-row" data-url={pageUrl} class="max-w-[760px] flex flex-wrap gap-[10px] items-center py-5 border-y border-border mb-10">
+          <span class="text-soft font-bold text-sm mr-1">Share:</span>
+          <button data-share="copy" class="bg-white border border-border rounded-full px-4 py-2 font-bold text-[13px] text-muted cursor-pointer hover:border-accent">Copy link</button>
+          <button data-share="facebook" class="bg-white border border-border rounded-full px-4 py-2 font-bold text-[13px] text-muted cursor-pointer hover:border-accent">Facebook</button>
+          <button data-share="pinterest" data-media={heroUrl ? new URL(heroUrl, Astro.site).href : ''} class="bg-white border border-border rounded-full px-4 py-2 font-bold text-[13px] text-muted cursor-pointer hover:border-accent">Pinterest</button>
+          <span id="share-copied" class="text-link font-bold text-[13px] opacity-0 transition-opacity">Copied!</span>
+        </div>
+
+        <!-- Keep reading -->
+        {related.length > 0 && (
+          <>
+            <h2 class="font-display text-[26px] m-0 mb-[18px]">Keep reading</h2>
+            <!-- Same white tiles as the Learn page -->
+            <div class="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+              {related.map((a) => <ArticleCard article={a} tile />)}
+            </div>
+          </>
+        )}
+      </article>
+
+      {hasSidebar && (
+        <aside id="post-sidebar" class="lg:sticky lg:top-[92px] space-y-3">
+          {sidebarProducts.map((p) => <ProductCard product={p} compact />)}
+        </aside>
+      )}
+    </div>
+  </div>
+
+  <script>
+    // Product boxes: show only products sold in the visitor's region, at most 3 in "Gear we
+    // recommend" (an article can list a 4th as a stand-in for a one-region product).
+    const showRegion = (region: string) => {
+      let shown = 0;
+      document.querySelectorAll<HTMLElement>('#post-gear [data-regions]').forEach((c) => {
+        const ok = (c.dataset.regions || '').split(' ').includes(region) && shown < 3;
+        c.hidden = !ok;
+        if (ok) shown++;
+      });
+      document.querySelectorAll<HTMLElement>('#post-sidebar [data-regions]').forEach((c) => {
+        c.hidden = !(c.dataset.regions || '').split(' ').includes(region);
+      });
+    };
+    if (document.documentElement.dataset.region) showRegion(document.documentElement.dataset.region);
+    document.addEventListener('sw:region', (e) => showRegion((e as CustomEvent<string>).detail));
+
+    const row = document.getElementById('share-row');
+    const copied = document.getElementById('share-copied');
+    // The clean page address (no tracking parameters or #section), so shares and pins link tidily.
+    const url = () => document.getElementById('share-row')?.dataset.url || location.href;
+    // FAQ accordions: all closed by default; opening one closes the others.
+    // (Native <details name="faq"> does this in modern browsers; this covers older ones.)
+    const faqs = document.querySelectorAll<HTMLDetailsElement>('details.faq');
+    faqs.forEach((d) =>
+      d.addEventListener('toggle', () => {
+        if (d.open) faqs.forEach((o) => { if (o !== d) o.open = false; });
+      }),
+    );
+
+    row?.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-share]');
+      if (!btn) return;
+      const kind = btn.dataset.share;
+      const u = encodeURIComponent(url());
+      const t = encodeURIComponent(document.title);
+      // Social shares carry UTM tags so analytics can tell share-button traffic from other
+      // Facebook/Pinterest visits. Copy link stays clean, as it gets pasted anywhere.
+      const tagged = (source: string) =>
+        encodeURIComponent(`${url()}?utm_source=${source}&utm_medium=social&utm_campaign=share_button`);
+      if (kind === 'copy') {
+        try {
+          await navigator.clipboard.writeText(url());
+          if (copied) { copied.style.opacity = '1'; setTimeout(() => (copied.style.opacity = '0'), 1600); }
+        } catch {}
+      } else if (kind === 'facebook') {
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${tagged('facebook')}`, '_blank', 'noopener,width=600,height=520');
+      } else if (kind === 'pinterest') {
+        const media = encodeURIComponent(btn.dataset.media || '');
+        window.open(`https://pinterest.com/pin/create/button/?url=${tagged('pinterest')}&media=${media}&description=${t}`, '_blank', 'noopener,width=750,height=560');
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .prose :global(p) {
+    font-size: 18px;
+    line-height: 1.75;
+    color: var(--color-ink-soft);
+    margin: 0 0 22px;
+  }
+  .prose :global(h2) {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    margin: 38px 0 16px;
+  }
+  .prose :global(h3) {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.2;
+    margin: 30px 0 12px;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    font-size: 18px;
+    line-height: 1.7;
+    color: var(--color-ink-soft);
+    margin: 0 0 24px;
+    padding-left: 24px;
+  }
+  .prose :global(li) {
+    margin-bottom: 10px;
+  }
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+  .prose :global(ul) {
+    list-style: disc;
+  }
+  .prose :global(ul li::marker) {
+    color: var(--color-link);
+  }
+  .prose :global(ol li::marker) {
+    font-weight: 700;
+    color: var(--color-link);
+  }
+  .prose :global(blockquote) {
+    margin: 32px 0;
+    padding: 6px 0 6px 24px;
+    border-left: 4px solid var(--color-accent);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 23px;
+    line-height: 1.35;
+    color: var(--color-ink);
+  }
+  .prose :global(strong) {
+    font-weight: 700;
+  }
+  .prose :global(a) {
+    color: var(--color-link);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose :global(img) {
+    border-radius: 16px;
+    margin: 24px 0;
+    max-width: 100%;
+    height: auto;
+  }
+  /* Headerless WordPress key/value tables kept as raw HTML (breed "at a glance" tables etc.) */
+  .prose :global(table) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 28px 0 32px;
+    font-size: 16px;
+    line-height: 1.5;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: 13px 20px;
+    text-align: left;
+    vertical-align: top;
+    color: var(--color-ink);
+  }
+  .prose :global(tr:last-child td),
+  .prose :global(tr:last-child th) {
+    border-bottom: 0;
+  }
+  .prose :global(thead th) {
+    background: var(--color-sand);
+    font-weight: 700;
+  }
+  /* Label column: soft sage, small caps-style label */
+  .prose :global(tbody tr td:first-child) {
+    width: 38%;
+    background: var(--color-reed);
+    color: var(--color-reed-ink);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .prose :global(tbody tr td:first-child strong) {
+    font-weight: 700;
+  }
+  @media (max-width: 640px) {
+    .prose :global(th),
+    .prose :global(td) {
+      padding: 11px 14px;
+    }
+    /* Multi-column tables (with a header row): tighter so they fit a phone screen. */
+    .prose :global(table:has(thead)) {
+      font-size: 14px;
+    }
+    .prose :global(table:has(thead) th),
+    .prose :global(table:has(thead) td) {
+      padding: 9px 8px;
+    }
+    .prose :global(table:has(thead) td) {
+      overflow-wrap: anywhere;
+    }
+    .prose :global(table:has(thead) tbody tr td:first-child) {
+      width: auto;
+    }
+  }
+  .prose :global(details) {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 12px 0;
+  }
+  .prose :global(summary) {
+    cursor: pointer;
+    color: var(--color-ink);
+  }
+  /* Name chips. */
+  .prose :global(.name-chips) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 26px;
+  }
+  .prose :global(.name-chips span) {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 9999px;
+    padding: 9px 17px;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+  /* "Name – description" lists: the name gets the same chip treatment. */
+  .prose :global(.named-list ul) {
+    list-style: none;
+    padding-left: 0;
+  }
+  .prose :global(.named-list li) {
+    margin-bottom: 14px;
+  }
+  .prose :global(.named-list li > strong:first-child) {
+    display: inline-block;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 9999px;
+    padding: 6px 15px;
+    margin-right: 6px;
+    font-size: 15px;
+    color: var(--color-ink);
+  }
+  /* Quick answer box (breed lifespan) */
+  .quick-answer {
+    background: var(--color-reed);
+    border: 0;
+    border-radius: 16px;
+    padding: 18px 22px;
+    margin: 0 0 28px;
+  }
+  .quick-answer-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-link);
+    margin-bottom: 4px;
+  }
+  .prose .quick-answer-q {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.3;
+    margin: 0 0 6px;
+  }
+  .quick-answer-link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-link);
+  }
+  .prose .quick-answer-a {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* FAQ accordions */
+  .prose :global(.faq-list) {
+    margin: 0 0 28px;
+  }
+  .prose :global(details.faq) {
+    padding: 0;
+    margin: 0 0 12px;
+    border-radius: 16px;
+  }
+  .prose :global(details.faq summary) {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  .prose :global(details.faq summary::-webkit-details-marker) {
+    display: none;
+  }
+  .prose :global(details.faq summary::after) {
+    content: '⌄';
+    font-size: 20px;
+    line-height: 1;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+  }
+  .prose :global(details.faq[open] summary::after) {
+    transform: rotate(180deg);
+  }
+  .prose :global(details.faq > p) {
+    padding: 0 20px;
+    margin: 0 0 16px;
+    font-size: 17px;
+  }
+  .prose :global(.wp-block-table),
+  .prose :global(figure) {
+    overflow-x: auto;
+    margin: 24px 0;
+  }
+</style>

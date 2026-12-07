@@ -1,0 +1,82 @@
+---
+import ProsePage from '../layouts/ProsePage.astro';
+import { SITE_NAME, SHOP_NAME, SHOP_PATH } from '../config/site';
+import ContactEmail from '../components/ContactEmail.astro';
+---
+<ProsePage
+  title="Privacy Policy"
+  description={`How ${SITE_NAME} collects, uses and protects your information.`}
+  updated="December 2026"
+>
+  <p>
+    This Privacy Policy explains how {SITE_NAME} ("we", "us" or "our") collects, uses and protects
+    information when you visit this website. By using the site, you agree to the practices described below.
+  </p>
+
+  <h2>Information we collect</h2>
+  <ul>
+    <li><strong>Information you give us</strong>: for example, if you contact us, we collect the email
+      address and details you provide.</li>
+    <li><strong>Usage data</strong>: like most websites, we automatically collect standard log and analytics
+      data such as your browser type, device, approximate location and the pages you view, to understand how
+      the site is used and to improve it.</li>
+    <li><strong>Cookies</strong>: we and our partners may use cookies and similar technologies for analytics
+      (Google Analytics) and advertising (Google AdSense). You can control cookies through your browser settings.</li>
+  </ul>
+
+  <h2>How we use information</h2>
+  <ul>
+    <li>To operate, maintain and improve the website and its content.</li>
+    <li>To respond to your enquiries.</li>
+    <li>To show ads that help keep the site free.</li>
+    <li>To measure site performance and understand which guides are most helpful.</li>
+  </ul>
+
+  <h2>Advertising</h2>
+  <p>
+    We use Google AdSense to show ads on this site. Third-party vendors, including Google, use cookies to serve
+    ads based on your prior visits to this website or other websites.
+  </p>
+  <p>
+    Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to
+    this site and/or other sites on the internet. You can learn more in
+    <a href="https://policies.google.com/technologies/partner-sites" rel="noopener" target="_blank">how Google uses
+    information from sites that use its services</a>.
+  </p>
+  <ul>
+    <li>You can opt out of personalized advertising by visiting Google's
+      <a href="https://adssettings.google.com" rel="noopener" target="_blank">Ads Settings</a>.</li>
+    <li>You can opt out of some third-party vendors' use of cookies for personalized advertising by visiting
+      <a href="https://www.aboutads.info/choices/" rel="noopener" target="_blank">www.aboutads.info</a>
+      (or <a href="https://www.youronlinechoices.eu/" rel="noopener" target="_blank">www.youronlinechoices.eu</a>
+      if you are in Europe).</li>
+  </ul>
+  <p>
+    If you opt out, you will still see ads, but they will not be personalized based on your browsing.
+  </p>
+
+  <h2>Affiliate links</h2>
+  <p>
+    Some links on this site are affiliate links (for example, to Amazon). Affiliate partners may set their own
+    cookies to attribute purchases, and we may earn a commission at no extra cost to you. See our
+    <a href="/disclaimer/">Disclaimer</a>.
+  </p>
+
+  <h2>Sharing your information</h2>
+  <p>
+    We do not sell your personal information. We may share limited data with service providers (such as
+    analytics and advertising partners) who help us run the site, and only as needed to provide those
+    services.
+  </p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>You can opt out of personalized ads as described under Advertising above.</li>
+    <li>You can disable cookies in your browser, though some features may not work as intended.</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>
+    If you have any questions about this Privacy Policy, please email us at <ContactEmail />.
+  </p>
+</ProsePage>

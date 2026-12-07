@@ -1,0 +1,51 @@
+---
+import ProsePage from '../layouts/ProsePage.astro';
+import ContactEmail from '../components/ContactEmail.astro';
+import { SITE_NAME, SHOP_NAME, SHOP_PATH, LEARN_NAME } from '../config/site';
+---
+<ProsePage
+  title="About Us"
+  seoTitle="About Us: Backyard Ducks, Made Simple"
+  description={`${SITE_NAME} is a friendly, practical guide to keeping backyard ducks in the suburbs: housing, water, feeding, breeds, health and duck eggs.`}
+  intro={`${SITE_NAME} is a friendly, practical guide to keeping a few ducks in an ordinary backyard.`}
+>
+  <p>
+    We started {SITE_NAME} because ducks deserve a better guide. Most advice assumes you have a farm and a
+    pond. Most people asking about ducks have a suburban yard, a garden hose and a lot of questions. Ducks are
+    hardy, funny and full of personality, and with a little planning they're very happy in a normal backyard.
+  </p>
+  <p>
+    {SITE_NAME} is the sister site of <a href="https://suburbanflock.com/">Suburban Flock</a>, our guide to
+    backyard chickens. Ducks need different things from chickens (more water, floor space instead of perches,
+    and a plan for mud), so they get their own home.
+  </p>
+
+  <h2>What you'll find here</h2>
+  <ul>
+    <li><strong>Housing and water</strong>: duck houses, runs, pools, and keeping the ground from turning to mud.</li>
+    <li><strong>Breeds</strong>: size, noise, temperament and egg output, so you can pick ducks that suit your yard.</li>
+    <li><strong>Feeding</strong>: what ducks and ducklings need, and what to keep away from them.</li>
+    <li><strong>Health</strong>: spotting problems early and knowing when to call a vet.</li>
+    <li><strong>Duck eggs</strong>: laying, collecting, and cooking with them.</li>
+  </ul>
+  <p>Browse everything in <a href="/learn/">{LEARN_NAME}</a>, our learning center.</p>
+
+  <h2>How we write</h2>
+  <p>
+    Every guide is written for its own topic and checked against reputable sources such as university
+    extension services and avian vets. Health content is general information, not veterinary advice. If we get
+    something wrong, please tell us and we'll fix it.
+  </p>
+
+  <h2>Gear we recommend</h2>
+  <p>
+    When we recommend something in <a href={SHOP_PATH}>{SHOP_NAME}</a>, it's gear we'd happily use with our own
+    ducks. Some links are affiliate links, which means we may earn a small commission if you buy through them, at
+    no extra cost to you. It keeps the guides free.
+  </p>
+
+  <h2 id="contact" style="scroll-margin-top:100px">Contact us</h2>
+  <p>
+    Got a question, a correction or a duck story to share? We'd love to hear from you. Email us at <ContactEmail />.
+  </p>
+</ProsePage>
