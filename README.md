@@ -19,6 +19,8 @@ npm run build    # always build before pushing; Cloudflare deploys every push to
 | Affiliate / analytics / AdSense IDs | Cloudflare environment variables only, read in `src/config/env.ts`. Full list: `.env.example` |
 | Affiliate link logic, US/AU region switching | `src/config/affiliate.ts` |
 | Colours and fonts | `src/styles/global.css` |
+| Duck breed facts | `data/breeds.csv` (single source; validated by `src/data/breeds.ts`). Every page and tool reads breed facts from it |
+| Breed profiles | `src/content/breeds/<slug>.md` (written text only, no figures). Page: `/breeds/<slug>/` |
 | Articles | `src/content/blog/*.md` (frontmatter in `src/content.config.ts`) |
 | Products | `data/affiliate-products/*.csv` (one per store and region, same columns). Link in posts with `/go/<slug>/` |
 | Images | `src/assets/images/` (see below) |

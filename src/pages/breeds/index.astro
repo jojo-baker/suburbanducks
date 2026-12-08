@@ -1,0 +1,134 @@
+---
+// Duck breed directory: every breed in data/breeds.csv that has a written profile, with
+// filters and a side-by-side comparison table. All facts come from the CSV.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BreedCard from '../../components/BreedCard.astro';
+import { breeds } from '../../data/breeds';
+
+const published = new Set((await getCollection('breeds', (p) => !p.data.draft)).map((p) => p.id));
+const list = breeds.filter((b) => published.has(b.slug));
+const filters = [
+  { key: 'all', label: 'All breeds' },
+  { key: 'layers', label: 'Best layers' },
+  { key: 'quiet', label: 'Quieter' },
+  { key: 'beginner', label: 'Good for beginners' },
+  { key: 'Bantam', label: 'Bantam' },
+  { key: 'Light', label: 'Light' },
+  { key: 'Medium', label: 'Medium' },
+  { key: 'Heavy', label: 'Heavy' },
+];
+const site = Astro.site!;
+const schema = [
+  {
+    '@type': 'ItemList',
+    name: 'Duck breeds',
+    itemListElement: list.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: `${b.name} duck`, url: new URL(b.href, site).href })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: site.href },
+      { '@type': 'ListItem', position: 2, name: 'Duck breeds', item: new URL('/breeds/', site).href },
+    ],
+  },
+];
+---
+<BaseLayout
+  title="Duck Breeds: Compare Backyard Duck Breeds"
+  description={`Compare ${list.length} popular backyard duck breeds side by side: size, eggs per year, egg color, noise, flying and temperament, from tiny Call ducks to big Pekins.`}
+  schema={schema}
+  image={list[0]?.image}
+>
+  <div class="max-w-[1180px] mx-auto px-6 md:px-12 pt-14 pb-[72px]">
+    <span class="inline-block bg-accent-soft text-link font-bold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full mb-[18px]">BREED DIRECTORY</span>
+    <h1 class="font-display text-[42px] md:text-[60px] leading-[1.02] tracking-[-.02em] m-0 mb-4">Duck breeds</h1>
+    <p class="text-[18px] text-ink-soft leading-relaxed m-0 mb-8 max-w-[680px]">
+      From pocket-sized Call ducks to big, placid Pekins, every breed suits a different yard. Filter by what matters to
+      you, or scroll down to compare eggs, size and noise side by side.
+    </p>
+
+    <div class="flex gap-[10px] flex-wrap mb-8" role="group" aria-label="Filter breeds">
+      {filters.map((f, i) => (
+        <button type="button" data-filter={f.key} aria-pressed={i === 0 ? 'true' : 'false'} class="breed-chip border font-medium text-[15px] px-[14px] py-2 rounded-full cursor-pointer">{f.label}</button>
+      ))}
+    </div>
+
+    <div id="breed-grid" class="grid gap-4 md:gap-5 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {list.map((b) => <div class="breed-item"><BreedCard breed={b} /></div>)}
+    </div>
+    <p id="breed-empty" hidden class="text-center text-muted py-10 m-0">No breeds match that filter yet.</p>
+
+    <section class="mt-16">
+      <h2 class="font-display text-[30px] m-0 mb-2">Compare duck breeds</h2>
+      <p class="text-soft text-[14px] m-0 mb-5">Typical figures. Egg numbers depend a lot on the strain, light and feed.</p>
+      <div class="overflow-x-auto bg-white border border-border rounded-[20px]">
+        <table class="w-full text-[15px] border-collapse min-w-[760px]">
+          <thead>
+            <tr class="bg-sand text-left">
+              <th class="p-3 pl-5">Breed</th><th class="p-3">Class</th><th class="p-3">Weight (duck / drake)</th><th class="p-3">Eggs a year</th><th class="p-3">Egg color</th><th class="p-3">Noise</th><th class="p-3">Flying</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((b) => (
+              <tr class="border-t border-border align-top">
+                <td class="p-3 pl-5 font-bold"><a href={b.href} class="text-link underline underline-offset-2">{b.name}</a></td>
+                <td class="p-3">{b.apa_class}</td>
+                <td class="p-3 whitespace-nowrap">{b.duck_weight_lb} / {b.drake_weight_lb} lb</td>
+                <td class="p-3 whitespace-nowrap">{b.eggsText}</td>
+                <td class="p-3">{b.egg_color}</td>
+                <td class="p-3">{b.noise}</td>
+                <td class="p-3">{b.flying}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-16 max-w-[820px] text-[17px] leading-relaxed text-ink-soft">
+      <h2 class="font-display text-[30px] text-ink m-0 mb-4">How to choose a duck breed</h2>
+      <p>
+        <strong class="text-ink">Think about noise first.</strong> In almost every breed the females quack loudly and
+        the drakes only rasp. If your neighbors are close, a Muscovy (which barely makes a sound) or a small group of
+        calmer ducks is kinder than a flock of chatty Calls.
+      </p>
+      <p>
+        <strong class="text-ink">Decide how much eggs matter.</strong> Light, active breeds such as Khaki Campbells,
+        Welsh Harlequins and Runners were bred to lay. Heavier ducks lay fewer eggs but tend to be calmer and slower.
+      </p>
+      <p>
+        <strong class="text-ink">Match the bird to your space.</strong> Heavy ducks need easy ramps, soft ground and
+        more room, and they're harder on a lawn. Small breeds that fly, like Calls and Muscovy females, need a covered
+        run or trimmed wings.
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .breed-chip[aria-pressed='true'] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+  .breed-chip[aria-pressed='false'] { background: #fff; border-color: var(--color-border-strong); color: var(--color-ink); }
+</style>
+
+<script>
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.breed-chip')];
+  const items = [...document.querySelectorAll<HTMLElement>('.breed-item')];
+  const empty = document.getElementById('breed-empty')!;
+  const test = (key: string, a: HTMLElement) =>
+    key === 'all' ? true
+    : key === 'layers' ? Number(a.dataset.eggs) >= 200
+    : key === 'quiet' ? a.dataset.quiet === '1'
+    : key === 'beginner' ? a.dataset.beginner === '1'
+    : a.dataset.class === key;
+  chips.forEach((c) => c.addEventListener('click', () => {
+    chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+    let n = 0;
+    items.forEach((it) => {
+      const ok = test(c.dataset.filter!, it.querySelector('a')!);
+      it.hidden = !ok;
+      if (ok) n++;
+    });
+    empty.hidden = n > 0;
+  }));
+</script>

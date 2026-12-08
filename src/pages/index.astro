@@ -7,6 +7,7 @@ import SiteImage from '../components/SiteImage.astro';
 import { products } from '../data/products';
 import { SITE_NAME, SITE_URL, SITE_DESCRIPTION, SHOP_NAME, SHOP_PATH, LEARN_NAME } from '../config/site';
 import { imageUrl } from '../lib/images';
+import { breeds } from '../data/breeds';
 
 const articles = (await getCollection('blog', (a) => !a.data.draft && !a.data.noindex))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
@@ -15,12 +16,15 @@ const latest = articles.slice(0, 4);
 // Explore cards mirror the article categories.
 const exploreCards = [
   { href: '/learn/?category=housing', bg: '#DCEBE7', title: 'Housing & water', desc: 'Duck houses, runs, pools and keeping the ground from turning to mud.' },
-  { href: '/learn/?category=breeds', bg: '#E4ECDC', title: 'Breeds', desc: 'Quiet, friendly, great layers: find ducks that suit your yard.' },
+  { href: '/breeds/', bg: '#E4ECDC', title: 'Breeds', desc: 'Quiet, friendly, great layers: compare breeds and find ducks that suit your yard.' },
   { href: '/learn/?category=feeding', bg: '#F3ECE0', title: 'Feeding', desc: 'What ducks eat, what to avoid, and healthy treats.' },
   { href: '/learn/?category=eggs', bg: '#FBEBD5', title: 'Duck eggs', desc: 'Laying, egg quality and baking with duck eggs.' },
   { href: '/learn/?category=ducklings', bg: '#FFF3C9', title: 'Ducklings', desc: 'Brooders, warmth, water and first feeds.' },
 ];
 const homeProducts = products.slice(0, 4);
+// Hero showcase: the breeds with a published profile, rotating every few seconds.
+const profiled = new Set((await getCollection('breeds', (p) => !p.data.draft)).map((p) => p.id));
+const showcase = breeds.filter((b) => profiled.has(b.slug));
 const logoUrl = await imageUrl('favicon', 512, 'png');
 ---
 <BaseLayout
@@ -39,23 +43,68 @@ const logoUrl = await imageUrl('favicon', 512, 'png');
   description={SITE_DESCRIPTION}
   image="hero-home"
 >
-  <!-- Hero -->
-  <section class="px-6 md:px-12 pt-16 md:pt-[88px] pb-10 flex flex-col items-center gap-[26px] text-center">
-    <span class="inline-block bg-accent-soft text-link font-semibold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full">BACKYARD DUCKS, MADE SIMPLE</span>
-    <h1 class="font-display text-[44px] md:text-[72px] leading-[1.02] tracking-[-.02em] m-0 text-ink max-w-[900px]" style="text-wrap:balance">
-      Happy ducks, in an ordinary backyard.
-    </h1>
-    <p class="text-[18px] md:text-[20px] leading-[1.55] text-ink-soft max-w-[620px] m-0">
-      Your friendly guide to keeping a few ducks at home: housing, water, feeding, breeds and those big, rich duck eggs. No farm or pond required.
-    </p>
-    <div class="flex flex-wrap gap-3 items-center justify-center">
-      <a href="/learn/" class="btn-primary font-bold text-[16px] px-[22px] py-[14px]">Explore the guides</a>
-      <a href={SHOP_PATH} class="border-[1.5px] border-border-strong bg-white text-ink font-bold text-[16px] px-[22px] py-[13px] btn-ghost">Shop supplies</a>
+  <!-- Hero: intro + rotating breed showcase (from data/breeds.csv) -->
+  <section class="px-6 md:px-12 pt-12 md:pt-[72px] pb-6 max-w-[1280px] mx-auto grid gap-10 lg:grid-cols-[1.05fr_1fr] items-center">
+    <div class="flex flex-col gap-[22px] items-start">
+      <span class="inline-block bg-accent-soft text-link font-semibold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full">BACKYARD DUCKS, MADE SIMPLE</span>
+      <h1 class="font-display text-[44px] md:text-[68px] leading-[1.02] tracking-[-.02em] m-0 text-ink" style="text-wrap:balance">
+        Happy ducks, in an ordinary backyard.
+      </h1>
+      <p class="text-[18px] md:text-[20px] leading-[1.55] text-ink-soft max-w-[560px] m-0">
+        Your friendly guide to keeping a few ducks at home: housing, water, feeding, breeds and those big, rich duck eggs. No farm or pond required.
+      </p>
+      <div class="flex flex-wrap gap-3 items-center">
+        <a href="/breeds/" class="btn-primary font-bold text-[16px] px-[22px] py-[14px]">Find your breed</a>
+        <a href="/learn/" class="border-[1.5px] border-border-strong bg-white text-ink font-bold text-[16px] px-[22px] py-[13px] btn-ghost">Explore the guides</a>
+      </div>
     </div>
+    {showcase.length > 0 && (
+      <div id="breed-showcase" class="relative">
+        <div class="relative aspect-[3/2] rounded-[28px] bg-white border border-border overflow-hidden">
+          {showcase.map((b, i) => (
+            <a href={b.href} data-slide={i} class:list={['showcase-slide absolute inset-0 flex flex-col', i === 0 ? 'is-active' : '']} aria-hidden={i === 0 ? 'false' : 'true'} tabindex={i === 0 ? 0 : -1}>
+              <SiteImage name={b.image} alt={`${b.name} duck`} widths={[480, 960]} sizes="(min-width: 1024px) 560px, 100vw" priority={i === 0} bg="#ffffff" class="w-full h-full object-contain" />
+              <span class="absolute left-4 bottom-4 bg-white/95 border border-border rounded-full pl-4 pr-3 py-2 font-bold text-[15px] text-ink shadow-sm">Meet the {b.name} <span class="text-link">→</span></span>
+            </a>
+          ))}
+        </div>
+        <div class="flex justify-center gap-2 mt-4" role="tablist" aria-label="Choose a breed">
+          {showcase.map((b, i) => (
+            <button type="button" data-dot={i} aria-label={b.name} aria-selected={i === 0 ? 'true' : 'false'} class="showcase-dot h-[10px] w-[10px] rounded-full cursor-pointer"></button>
+          ))}
+        </div>
+      </div>
+    )}
   </section>
-  <div class="px-6 md:px-12 pt-6 max-w-[1280px] mx-auto">
-    <SiteImage name="hero-home" alt="A white Pekin duck and two brown ducks splashing in a small tub on a suburban lawn" widths={[480, 960, 1600]} sizes="(min-width: 1280px) 1184px, calc(100vw - 48px)" priority class="w-full h-[300px] md:h-[440px] object-cover rounded-[24px] block" />
-  </div>
+  <style>
+    .showcase-slide { opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+    .showcase-slide.is-active { opacity: 1; pointer-events: auto; }
+    .showcase-dot { background: var(--color-border-strong); transition: background-color .2s, width .2s; }
+    .showcase-dot[aria-selected='true'] { background: var(--color-accent); width: 24px; }
+  </style>
+  <script>
+    // Rotates the breed showcase every 4 seconds; pauses on hover/focus and for reduced motion.
+    const root = document.getElementById('breed-showcase');
+    if (root) {
+      const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
+      const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+      let i = 0;
+      let paused = false;
+      const show = (n: number) => {
+        i = (n + slides.length) % slides.length;
+        slides.forEach((s, k) => { s.classList.toggle('is-active', k === i); s.setAttribute('aria-hidden', String(k !== i)); s.tabIndex = k === i ? 0 : -1; });
+        dots.forEach((d, k) => d.setAttribute('aria-selected', String(k === i)));
+      };
+      dots.forEach((d, k) => d.addEventListener('click', () => show(k)));
+      root.addEventListener('mouseenter', () => (paused = true));
+      root.addEventListener('mouseleave', () => (paused = false));
+      root.addEventListener('focusin', () => (paused = true));
+      root.addEventListener('focusout', () => (paused = false));
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setInterval(() => { if (!paused && !document.hidden) show(i + 1); }, 4000);
+      }
+    }
+  </script>
 
   <!-- Explore -->
   <section class="px-6 md:px-12 py-16 md:py-[88px] max-w-[1280px] mx-auto flex flex-col gap-9">

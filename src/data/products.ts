@@ -9,6 +9,8 @@
 //
 // Offers marked in_stock=no are dropped; a product with no offers left is hidden.
 import { affiliate, REGIONS, type Region } from '../config/affiliate';
+import { parseCsv } from '../lib/csv';
+type Row = Record<string, string>;
 const img = (url: string) => url;
 
 /** Categories whose page lives at its own URL instead of /product-category/<slug>/. */
@@ -69,34 +71,6 @@ export interface Product {
   regions: Region[];
 }
 
-type Row = Record<string, string>;
-
-/** Minimal RFC 4180 CSV parser (quoted fields, escaped quotes, embedded newlines). */
-function parseCsv(text: string): Row[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
-      } else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.length > 1 || row[0] !== '') rows.push(row);
-      row = [];
-    } else field += ch;
-  }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  const [header, ...body] = rows;
-  if (!header) return [];
-  return body.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])));
-}
 
 const slugify = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-|-$/g, '');

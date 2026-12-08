@@ -33,4 +33,17 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+// Written breed profiles: src/content/breeds/<slug>.md, one per row of data/breeds.csv (same slug).
+// Facts (weights, eggs, noise...) are NOT written here: the breed page shows them from the CSV.
+const breeds = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/breeds' }),
+  schema: z.object({
+    seoTitle: z.string(),
+    description: z.string(),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { blog, breeds };

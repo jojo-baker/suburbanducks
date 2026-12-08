@@ -28,7 +28,14 @@ export const categorySlug: Record<string, string> = {
 // Categories with their own main ("hub") page. Add one here when its hub launches (e.g. the
 // breed directory at /duck-breeds/); the Learn page then shows a banner to it and post
 // breadcrumbs include it.
-export const categoryHub: Record<string, { href: string; title: string; text: string; cta: string }> = {};
+export const categoryHub: Record<string, { href: string; title: string; text: string; cta: string }> = {
+  Breeds: {
+    href: '/breeds/',
+    title: 'Compare every breed side by side',
+    text: 'Size, eggs per year, egg color, noise and temperament for each breed, with filters to find ducks that suit your yard.',
+    cta: 'Open the breed directory',
+  },
+};
 
 export const categoryHref = (name: string) => `/learn/?category=${categorySlug[name]}`;
 export const categoryMainHref = (name: string): string | undefined => categoryHub[name]?.href;

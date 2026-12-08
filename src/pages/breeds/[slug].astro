@@ -1,0 +1,139 @@
+---
+// One page per breed: facts from data/breeds.csv (via src/data/breeds.ts), written profile from
+// src/content/breeds/<slug>.md. A breed with no profile yet (or a draft) gets no page.
+import { getCollection, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteImage from '../../components/SiteImage.astro';
+import BreedCard from '../../components/BreedCard.astro';
+import { breeds, breedBySlug } from '../../data/breeds';
+import { imageUrl } from '../../lib/images';
+import { SITE_NAME } from '../../config/site';
+
+export const getStaticPaths = (async () => {
+  const profiles = await getCollection('breeds', (p) => !p.data.draft);
+  return profiles.map((profile) => {
+    const breed = breedBySlug(profile.id);
+    if (!breed) throw new Error(`src/content/breeds/${profile.id}.md has no matching row in data/breeds.csv`);
+    return { params: { slug: profile.id }, props: { profile, breed } };
+  });
+}) satisfies GetStaticPaths;
+
+const { profile, breed: b } = Astro.props;
+const { Content } = await render(profile);
+const published = new Set((await getCollection('breeds', (p) => !p.data.draft)).map((p) => p.id));
+
+const facts: [string, string][] = [
+  ['Size class', `${b.apa_class}${b.apa_class === 'Bantam' ? '' : ' breed'}`],
+  ['Adult weight', b.weightText],
+  ['Eggs per year', `About ${b.eggsText}`],
+  ['Egg color', b.egg_color],
+  ['Egg size', b.egg_size],
+  ['Noise', b.noise],
+  ['Flying', b.flying],
+  ['Broodiness', b.broodiness],
+  ['Temperament', b.temperament],
+  ['Foraging', b.foraging],
+  ['Kept for', b.purpose],
+  ['Colors', b.colors.join(', ')],
+  ['Origin', b.origin],
+  ['Species', b.species],
+  ['Conservation status', b.conservation_status === 'Not listed' ? 'Not on the Livestock Conservancy priority list' : `${b.conservation_status} (Livestock Conservancy)`],
+];
+const others = breeds.filter((x) => x.slug !== b.slug && published.has(x.slug));
+const related = [
+  ...others.filter((x) => x.apa_class === b.apa_class),
+  ...others.filter((x) => x.apa_class !== b.apa_class),
+].slice(0, 4);
+
+const site = Astro.site!;
+const pageUrl = new URL(b.href, site).href;
+const img = await imageUrl(b.image, 1200);
+const schema = [
+  {
+    '@type': 'Article',
+    headline: `${b.name} duck`,
+    description: profile.data.description,
+    ...(img ? { image: [new URL(img, site).href] } : {}),
+    datePublished: profile.data.date.toISOString(),
+    dateModified: (profile.data.updated ?? profile.data.date).toISOString(),
+    author: { '@type': 'Organization', name: SITE_NAME, url: site.href },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: site.href },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: site.href },
+      { '@type': 'ListItem', position: 2, name: 'Duck breeds', item: new URL('/breeds/', site).href },
+      { '@type': 'ListItem', position: 3, name: b.name, item: pageUrl },
+    ],
+  },
+];
+---
+<BaseLayout title={profile.data.seoTitle} description={profile.data.description} image={b.image} imageAlt={`${b.name} duck`} ogType="article" schema={schema}>
+  <div class="max-w-[1180px] mx-auto px-6 md:px-12 pt-11 pb-[72px]">
+    <nav class="text-sm font-bold mb-6" aria-label="Breadcrumb">
+      <a href="/breeds/" class="text-link">← All duck breeds</a>
+    </nav>
+
+    <div class="grid gap-8 lg:gap-12 lg:grid-cols-[1.1fr_1fr] items-center mb-12">
+      <div>
+        <span class="inline-block bg-accent-soft text-link font-bold text-[13px] tracking-[.04em] px-[14px] py-[7px] rounded-full mb-4">{b.apa_class.toUpperCase()} · {b.origin.toUpperCase()}</span>
+        <h1 class="font-display text-[42px] md:text-[60px] leading-[1.02] tracking-[-.02em] m-0 mb-4">{b.name} duck</h1>
+        <p class="text-[19px] leading-relaxed text-ink-soft m-0 max-w-[560px]">{b.summary}</p>
+        <div class="flex flex-wrap gap-3 mt-6">
+          <span class="stat"><strong>{b.eggsText}</strong> eggs a year</span>
+          <span class="stat"><strong>{b.duck_weight_lb}–{b.drake_weight_lb} lb</strong> adult</span>
+          <span class="stat"><strong>{b.noise.split(' (')[0]}</strong></span>
+        </div>
+      </div>
+      <div class="aspect-[3/2] rounded-[28px] overflow-hidden bg-white border border-border">
+        <SiteImage name={b.image} alt={`${b.name} duck standing in profile`} widths={[480, 960]} sizes="(min-width: 1024px) 520px, 100vw" priority class="w-full h-full object-contain" bg="#ffffff" />
+      </div>
+    </div>
+
+    <div class="grid gap-10 lg:gap-14 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+      <article class="prose min-w-0 max-w-[720px]">
+        <Content />
+      </article>
+      <aside class="lg:sticky lg:top-[100px]">
+        <div class="bg-white border border-border rounded-[24px] overflow-hidden">
+          <h2 class="font-display text-[22px] m-0 px-6 pt-5 pb-3">{b.name} at a glance</h2>
+          <dl class="m-0">
+            {facts.map(([k, v]) => (
+              <div class="grid grid-cols-[120px_1fr] gap-3 px-6 py-3 border-t border-border text-[15px]">
+                <dt class="font-bold text-reed-ink">{k}</dt>
+                <dd class="m-0 text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="text-[12px] text-soft m-0 px-6 py-4 border-t border-border">Figures vary by strain and care. Sources: {b.sources.join(', ')}.</p>
+        </div>
+      </aside>
+    </div>
+
+    {related.length > 0 && (
+      <section class="mt-16">
+        <h2 class="font-display text-[28px] m-0 mb-5">More duck breeds</h2>
+        <div class="grid gap-4 grid-cols-2 lg:grid-cols-4">
+          {related.map((x) => <BreedCard breed={x} />)}
+        </div>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .stat { background: #fff; border: 1px solid var(--color-border); border-radius: 999px; padding: 8px 16px; font-size: 15px; color: var(--color-ink-soft); }
+  .stat strong { color: var(--color-ink); }
+  .prose :global(p), .prose :global(li) { font-size: 18px; line-height: 1.75; color: var(--color-ink-soft); }
+  .prose :global(p) { margin: 0 0 22px; }
+  .prose :global(h2) { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.15; margin: 36px 0 14px; }
+  .prose :global(h2:first-child) { margin-top: 0; }
+  .prose :global(ul) { list-style: disc; padding-left: 24px; margin: 0 0 24px; }
+  .prose :global(li) { margin-bottom: 10px; }
+  .prose :global(li::marker) { color: var(--color-accent); }
+  .prose :global(strong) { color: var(--color-ink); }
+  .prose :global(a) { color: var(--color-link); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+</style>
